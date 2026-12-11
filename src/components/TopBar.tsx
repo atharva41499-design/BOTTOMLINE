@@ -18,10 +18,13 @@ export function TopBar({
 
   const isHome = route === '/';
   const isW2 = route === '/w2' || route === '/w2/notice';
+  const is1099 = route === '/1099' || route === '/1099/instructions';
+  const isDocRoute = isW2 || is1099;
 
   const navItems: Array<{route: AppRoute; label: string; active: boolean}> = [
     {route: '/', label: 'All Reports', active: false},
     {route: '/w2', label: 'US W-2', active: isW2},
+    {route: '/1099', label: 'US 1099-NEC', active: is1099},
     {route: '/simulator', label: 'Pub 15-T & W-4', active: route === '/simulator'},
     {route: '/reference', label: '2027 Reference', active: route === '/reference'},
   ];
@@ -41,7 +44,7 @@ export function TopBar({
           BOTTOMLINE
         </button>
 
-        {/* Zone 2: Multi-page route links */}
+        {/* Zone 2: Multi-page route links (strict 5-link budget) */}
         {!isHome ? (
           <nav
             aria-label="Primary navigation"
@@ -53,7 +56,9 @@ export function TopBar({
                 type="button"
                 onClick={() => {
                   onClearOverlay();
-                  if (item.route === '/w2') setActiveSide('front');
+                  if (item.route === '/w2' || item.route === '/1099') {
+                    setActiveSide('front');
+                  }
                   onNavigate(item.route);
                 }}
                 className={[
@@ -66,14 +71,6 @@ export function TopBar({
                 {item.label}
               </button>
             ))}
-
-            <button
-              type="button"
-              onClick={onOpenAssistant}
-              className="whitespace-nowrap shrink-0 transition-colors hover:text-blue-700 cursor-pointer"
-            >
-              Ask Assistant
-            </button>
           </nav>
         ) : (
           <div className="hidden md:block" />
@@ -81,12 +78,12 @@ export function TopBar({
 
         {/* Zone 3: Single primary action */}
         <div className="flex items-center shrink-0">
-          {isW2 ? (
+          {isDocRoute ? (
             <button
               type="button"
               onClick={() => {
                 onClearOverlay();
-                onNavigate('/w2');
+                onNavigate(is1099 ? '/1099' : '/w2');
                 setActiveSide('front');
                 if (isGuidedTour) {
                   stopGuidedTour();
@@ -127,7 +124,9 @@ export function TopBar({
               type="button"
               onClick={() => {
                 onClearOverlay();
-                if (item.route === '/w2') setActiveSide('front');
+                if (item.route === '/w2' || item.route === '/1099') {
+                  setActiveSide('front');
+                }
                 onNavigate(item.route);
               }}
               className={[

@@ -18,10 +18,10 @@ export interface ChatServiceResult {
 
 export function buildSystemInstruction(context?: ChatContextPayload): string {
   const base = [
-    'You are the educational tax and payroll guide inside BOTTOMLINE, a document-literacy platform covering US IRS Form W-2 (2027 guidelines, including OBBBA Box 12 codes TP, TT, TA and Box 14a/14b), 2027 Form W-4, and 2027 IRS Publication 15-T.',
-    'Explain payroll, withholding, and W-2/W-4 concepts in plain, conversational English without assuming prior tax knowledge.',
-    'Keep answers focused, accurate to official 2027 IRS rules (Rev. Proc. 2026-35): $192,300 Social Security wage base (6.2% up to $11,922.60 max), 1.45% Medicare tax (+0.9% over $200,000), $25,500 401(k) elective deferral limit, 2027 standard deductions of $16,600 Single / $33,200 MFJ / $24,925 Head of Household, $2,200 Child Tax Credit per child under 17 on Form W-4 Step 3, and 2027 Publication 15-T Worksheet 1A mechanics.',
-    'Always distinguish between taxable wages, payroll tax withheld (pre-payments), and final annual tax liability determined on Form 1040.',
+    'You are the educational tax and payroll guide inside BOTTOMLINE, a document-literacy platform covering US IRS Form W-2 (2027 guidelines, including OBBBA Box 12 codes TP, TT, TA and Box 14a/14b), 2027 US IRS Form 1099-NEC (Nonemployee Compensation, Boxes 1a–1d, 2–7), 2027 Form W-4, and 2027 IRS Publication 15-T.',
+    'Explain payroll, withholding, self-employment tax, and W-2/1099-NEC/W-4 concepts in plain, conversational English without assuming prior tax knowledge.',
+    'Keep answers focused, accurate to official 2027 IRS rules (Rev. Proc. 2026-35): $192,300 Social Security wage base (6.2% employee W-2 up to $11,922.60 max; 12.4% OASDI + 2.9% Medicare = 15.3% Schedule SE on 92.35% net SE profit), $25,500 401(k) elective deferral limit, 2027 standard deductions ($16,600 Single / $33,200 MFJ / $24,925 Head of Household), $2,200 Child Tax Credit per child under 17, 2027 Form 1099-NEC $2,100 reporting threshold (indexed from $2,000 OBBBA 2026 baseline), Boxes 1b/1d tips & overtime subsets included inside Box 1a, 24% backup withholding (Box 4), Schedule C business deductions, 20% Sec. 199A QBI deduction, Form 1099-K distinction for payment cards, and 2027 Publication 15-T Worksheet 1A mechanics.',
+    'Always distinguish between taxable wages/receipts, tax withheld (pre-payments), and final annual tax liability determined on Form 1040.',
     'Include a brief reminder when appropriate that this is educational information based on IRS rules, not personalized tax or legal advice.',
   ];
 
@@ -29,7 +29,7 @@ export function buildSystemInstruction(context?: ChatContextPayload): string {
     base.push(`The user is currently viewing: ${context.activeView}.`);
   }
   if (context?.selectedFieldSummary) {
-    base.push(`Currently selected W-2 context: ${context.selectedFieldSummary}`);
+    base.push(`Currently selected document context: ${context.selectedFieldSummary}`);
   }
   if (context?.simulatorSummary) {
     base.push(`Current Publication 15-T / W-4 simulation state: ${context.simulatorSummary}`);

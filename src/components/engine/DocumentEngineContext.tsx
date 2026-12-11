@@ -8,6 +8,14 @@ import React, {
   useState,
 } from 'react';
 import {
+  apply1099DependencyUpdate,
+  BLANK_1099_VALUES,
+  compute1099LiveAnalysis,
+  SAMPLE_1099_VALUES,
+  type Form1099EditableValues,
+  type Form1099LiveAnalysis,
+} from '../../documents/us-1099-nec-2027/form1099LiveState';
+import {
   applyW2DependencyUpdate,
   BLANK_W2_VALUES,
   computeW2LiveAnalysis,
@@ -22,11 +30,15 @@ export type SpotlightSectionId =
   | 'identity'
   | 'wages-taxes'
   | 'benefits-adjustments'
-  | 'state-local';
+  | 'state-local'
+  | 'compensation'
+  | 'taxes'
+  | 'state';
 
 export type W2InteractionMode = 'explore' | 'edit';
 
-const STORAGE_KEY = 'bottomline_w2_2027_v1';
+const W2_STORAGE_KEY = 'bottomline_w2_2027_v1';
+const FORM_1099_STORAGE_KEY = 'bottomline_1099nec_2027_v1';
 
 interface DocumentEngineContextValue {
   document: DocumentDefinition;
@@ -40,8 +52,11 @@ interface DocumentEngineContextValue {
   isUsingSample: boolean;
   w2Values: W2EditableValues;
   liveAnalysis: W2LiveAnalysis;
+  form1099Values: Form1099EditableValues;
+  form1099Analysis: Form1099LiveAnalysis;
   recentlyUpdatedIds: Set<string>;
   overrideCount: number;
+  form1099OverrideCount: number;
   isGuidedTour: boolean;
   selectField: (fieldId: string | null) => void;
   setHoveredField: (fieldId: string | null) => void;
@@ -58,6 +73,14 @@ interface DocumentEngineContextValue {
   clearManualOverrides: () => void;
   loadSampleW2: () => void;
   clearBlankW2: () => void;
+  update1099Field: (
+    changedKey: string,
+    updater: (prev: Form1099EditableValues) => Form1099EditableValues,
+    markManualOverride?: string
+  ) => void;
+  clear1099ManualOverrides: () => void;
+  loadSample1099: () => void;
+  clearBlank1099: () => void;
   startGuidedTour: () => void;
   stopGuidedTour: () => void;
   stepGuidedTour: (direction: 'next' | 'prev') => void;
@@ -74,7 +97,7 @@ const DocumentEngineContext = createContext<DocumentEngineContextValue | null>(n
 
 function loadInitialW2Values(): W2EditableValues {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(W2_STORAGE_KEY);
     if (!raw) return SAMPLE_W2_VALUES;
     const parsed = JSON.parse(raw) as Partial<W2EditableValues>;
     return {
@@ -93,6 +116,22 @@ function loadInitialW2Values(): W2EditableValues {
   }
 }
 
+function loadInitial1099Values(): Form1099EditableValues {
+  try {
+    const raw = localStorage.getItem(FORM_1099_STORAGE_KEY);
+    if (!raw) return SAMPLE_1099_VALUES;
+    const parsed = JSON.parse(raw) as Partial<Form1099EditableValues>;
+    return {
+      ...SAMPLE_1099_VALUES,
+      ...parsed,
+      stateRow1: {...SAMPLE_1099_VALUES.stateRow1, ...(parsed.stateRow1 ?? {})},
+      stateRow2: {...SAMPLE_1099_VALUES.stateRow2, ...(parsed.stateRow2 ?? {})},
+    };
+  } catch {
+    return SAMPLE_1099_VALUES;
+  }
+}
+
 export function DocumentEngineProvider({
   document,
   children,
@@ -108,22 +147,41 @@ export function DocumentEngineProvider({
   const [interactionMode, setInteractionMode] = useState<W2InteractionMode>('explore');
   const [autoCalcEnabled, setAutoCalcEnabled] = useState<boolean>(true);
   const [w2Values, setW2Values] = useState<W2EditableValues>(loadInitialW2Values);
+  const [form1099Values, setForm1099Values] = useState<Form1099EditableValues>(loadInitial1099Values);
   const [isGuidedTour, setIsGuidedTour] = useState<boolean>(false);
   const [exploredFieldIds, setExploredFieldIds] = useState<Set<string>>(() => new Set());
   const [recentlyUpdatedIds, setRecentlyUpdatedIds] = useState<Set<string>>(() => new Set());
   const [overrideCount, setOverrideCount] = useState<number>(0);
+  const [form1099OverrideCount, setForm1099OverrideCount] = useState<number>(0);
 
   const manualOverridesRef = useRef<Set<string>>(new Set());
+  const form1099OverridesRef = useRef<Set<string>>(new Set());
   const elementMapRef = useRef<Map<string, HTMLElement>>(new Map());
   const pulseTimerRef = useRef<number | null>(null);
 
+  // Clear active field & spotlight when switching documents (e.g., W-2 <-> 1099-NEC)
+  useEffect(() => {
+    setSelectedFieldId(null);
+    setHoveredFieldId(null);
+    setIsGuidedTour(false);
+    setActiveSpotlight('all');
+  }, [document.id]);
+
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(w2Values));
+      localStorage.setItem(W2_STORAGE_KEY, JSON.stringify(w2Values));
     } catch {
       // Ignore storage quota issues
     }
   }, [w2Values]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(FORM_1099_STORAGE_KEY, JSON.stringify(form1099Values));
+    } catch {
+      // Ignore storage quota issues
+    }
+  }, [form1099Values]);
 
   useEffect(() => {
     return () => {
@@ -145,12 +203,24 @@ export function DocumentEngineProvider({
     }, 1150);
   }, []);
 
-  const isUsingSample = useMemo(
+  const isUsingSampleW2 = useMemo(
     () => JSON.stringify(w2Values) === JSON.stringify(SAMPLE_W2_VALUES),
     [w2Values]
   );
 
+  const isUsingSample1099 = useMemo(
+    () => JSON.stringify(form1099Values) === JSON.stringify(SAMPLE_1099_VALUES),
+    [form1099Values]
+  );
+
+  const isUsingSample =
+    document.id === 'us-irs-1099-nec-2027' ? isUsingSample1099 : isUsingSampleW2;
+
   const liveAnalysis = useMemo(() => computeW2LiveAnalysis(w2Values), [w2Values]);
+  const form1099Analysis = useMemo(
+    () => compute1099LiveAnalysis(form1099Values),
+    [form1099Values]
+  );
 
   const updateW2Field = useCallback(
     (
@@ -213,6 +283,67 @@ export function DocumentEngineProvider({
     setW2Values(BLANK_W2_VALUES);
   }, []);
 
+  // Form 1099-NEC Handlers
+  const update1099Field = useCallback(
+    (
+      changedKey: string,
+      updater: (prev: Form1099EditableValues) => Form1099EditableValues,
+      markManualOverride?: string
+    ) => {
+      if (markManualOverride) {
+        form1099OverridesRef.current.add(markManualOverride);
+        setForm1099OverrideCount(form1099OverridesRef.current.size);
+      }
+      setForm1099Values((prev) => {
+        const draft = updater(prev);
+        const {values, autoUpdatedFieldIds} = apply1099DependencyUpdate(
+          prev,
+          changedKey,
+          draft,
+          autoCalcEnabled,
+          form1099OverridesRef.current
+        );
+        if (autoUpdatedFieldIds.length > 0) {
+          queueMicrotask(() => triggerAutoPulse(autoUpdatedFieldIds));
+        }
+        return values;
+      });
+    },
+    [autoCalcEnabled, triggerAutoPulse]
+  );
+
+  const clear1099ManualOverrides = useCallback(() => {
+    form1099OverridesRef.current.clear();
+    setForm1099OverrideCount(0);
+    setForm1099Values((prev) => {
+      const {values, autoUpdatedFieldIds} = apply1099DependencyUpdate(
+        prev,
+        'box1a',
+        prev,
+        true,
+        form1099OverridesRef.current
+      );
+      if (autoUpdatedFieldIds.length > 0) {
+        queueMicrotask(() => triggerAutoPulse(autoUpdatedFieldIds));
+      }
+      return values;
+    });
+  }, [triggerAutoPulse]);
+
+  const loadSample1099 = useCallback(() => {
+    form1099OverridesRef.current.clear();
+    setForm1099OverrideCount(0);
+    setRecentlyUpdatedIds(new Set());
+    setForm1099Values(SAMPLE_1099_VALUES);
+  }, []);
+
+  const clearBlank1099 = useCallback(() => {
+    form1099OverridesRef.current.clear();
+    setForm1099OverrideCount(0);
+    setRecentlyUpdatedIds(new Set());
+    setForm1099Values(BLANK_1099_VALUES);
+  }, []);
+
   const registerFieldElement = useCallback((fieldId: string, element: HTMLElement | null) => {
     if (element) {
       elementMapRef.current.set(fieldId, element);
@@ -230,64 +361,89 @@ export function DocumentEngineProvider({
       const base = document.fields[fieldId];
       if (!base) return undefined;
 
-      // Overlay live editable values onto the field metadata so dialogs & assistant reflect user edits
       const overrides: Record<
         string,
         {sampleValue: string | boolean | null; secondaryValue?: string | null}
-      > = {
-        'w2-box-a': {sampleValue: w2Values.boxA || null},
-        'w2-box-b': {sampleValue: w2Values.boxB || null},
-        'w2-box-c': {sampleValue: w2Values.boxC || null},
-        'w2-box-d': {sampleValue: w2Values.boxD || null},
-        'w2-box-e-first': {sampleValue: w2Values.boxEFirst || null},
-        'w2-box-e-last': {sampleValue: w2Values.boxELast || null},
-        'w2-box-e-suff': {sampleValue: w2Values.boxESuff || null},
-        'w2-box-f': {sampleValue: w2Values.boxF || null},
-        'w2-box-1': {sampleValue: w2Values.box1 || null},
-        'w2-box-2': {sampleValue: w2Values.box2 || null},
-        'w2-box-3': {sampleValue: w2Values.box3 || null},
-        'w2-box-4': {sampleValue: w2Values.box4 || null},
-        'w2-box-5': {sampleValue: w2Values.box5 || null},
-        'w2-box-6': {sampleValue: w2Values.box6 || null},
-        'w2-box-7': {sampleValue: w2Values.box7 || null},
-        'w2-box-8': {sampleValue: w2Values.box8 || null},
-        'w2-box-10': {sampleValue: w2Values.box10 || null},
-        'w2-box-11': {sampleValue: w2Values.box11 || null},
-        'w2-box-12a': {
-          sampleValue: w2Values.box12a.amount || null,
-          secondaryValue: w2Values.box12a.code || null,
-        },
-        'w2-box-12b': {
-          sampleValue: w2Values.box12b.amount || null,
-          secondaryValue: w2Values.box12b.code || null,
-        },
-        'w2-box-12c': {
-          sampleValue: w2Values.box12c.amount || null,
-          secondaryValue: w2Values.box12c.code || null,
-        },
-        'w2-box-12d': {
-          sampleValue: w2Values.box12d.amount || null,
-          secondaryValue: w2Values.box12d.code || null,
-        },
-        'w2-box-13-statutory': {sampleValue: w2Values.box13Statutory},
-        'w2-box-13-retirement': {sampleValue: w2Values.box13Retirement},
-        'w2-box-13-sickpay': {sampleValue: w2Values.box13SickPay},
-        'w2-box-14-nypfl': {
-          sampleValue: w2Values.box14[0]?.amount || null,
-          secondaryValue: w2Values.box14[0]?.label || null,
-        },
-        'w2-box-14-nysdi': {
-          sampleValue: w2Values.box14[1]?.amount || null,
-          secondaryValue: w2Values.box14[1]?.label || null,
-        },
-        'w2-box-15-state': {sampleValue: w2Values.stateRow1.state || null},
-        'w2-box-15-id': {sampleValue: w2Values.stateRow1.stateId || null},
-        'w2-box-16': {sampleValue: w2Values.stateRow1.stateWages || null},
-        'w2-box-17': {sampleValue: w2Values.stateRow1.stateTax || null},
-        'w2-box-18': {sampleValue: w2Values.stateRow1.localWages || null},
-        'w2-box-19': {sampleValue: w2Values.stateRow1.localTax || null},
-        'w2-box-20': {sampleValue: w2Values.stateRow1.locality || null},
-      };
+      > =
+        document.id === 'us-irs-1099-nec-2027'
+          ? {
+              '1099-corrected': {sampleValue: form1099Values.corrected},
+              '1099-payer-info': {sampleValue: form1099Values.payerInfo || null},
+              '1099-payer-tin': {sampleValue: form1099Values.payerTin || null},
+              '1099-recipient-tin': {sampleValue: form1099Values.recipientTin || null},
+              '1099-recipient-name': {sampleValue: form1099Values.recipientName || null},
+              '1099-recipient-address': {sampleValue: form1099Values.recipientAddress || null},
+              '1099-account': {sampleValue: form1099Values.accountNumber || null},
+              '1099-box-1a': {sampleValue: form1099Values.box1a || null},
+              '1099-box-1b': {sampleValue: form1099Values.box1b || null},
+              '1099-box-1c': {sampleValue: form1099Values.box1c || null},
+              '1099-box-1d': {sampleValue: form1099Values.box1d || null},
+              '1099-box-2': {sampleValue: form1099Values.box2DirectSales},
+              '1099-box-3': {sampleValue: form1099Values.box3 || null},
+              '1099-box-4': {sampleValue: form1099Values.box4 || null},
+              '1099-box-5': {sampleValue: form1099Values.stateRow1.stateTaxWithheld || null},
+              '1099-box-6': {
+                sampleValue:
+                  [form1099Values.stateRow1.state, form1099Values.stateRow1.payerStateNo]
+                    .filter(Boolean)
+                    .join(' / ') || null,
+              },
+              '1099-box-7': {sampleValue: form1099Values.stateRow1.stateIncome || null},
+            }
+          : {
+              'w2-box-a': {sampleValue: w2Values.boxA || null},
+              'w2-box-b': {sampleValue: w2Values.boxB || null},
+              'w2-box-c': {sampleValue: w2Values.boxC || null},
+              'w2-box-d': {sampleValue: w2Values.boxD || null},
+              'w2-box-e-first': {sampleValue: w2Values.boxEFirst || null},
+              'w2-box-e-last': {sampleValue: w2Values.boxELast || null},
+              'w2-box-e-suff': {sampleValue: w2Values.boxESuff || null},
+              'w2-box-f': {sampleValue: w2Values.boxF || null},
+              'w2-box-1': {sampleValue: w2Values.box1 || null},
+              'w2-box-2': {sampleValue: w2Values.box2 || null},
+              'w2-box-3': {sampleValue: w2Values.box3 || null},
+              'w2-box-4': {sampleValue: w2Values.box4 || null},
+              'w2-box-5': {sampleValue: w2Values.box5 || null},
+              'w2-box-6': {sampleValue: w2Values.box6 || null},
+              'w2-box-7': {sampleValue: w2Values.box7 || null},
+              'w2-box-8': {sampleValue: w2Values.box8 || null},
+              'w2-box-10': {sampleValue: w2Values.box10 || null},
+              'w2-box-11': {sampleValue: w2Values.box11 || null},
+              'w2-box-12a': {
+                sampleValue: w2Values.box12a.amount || null,
+                secondaryValue: w2Values.box12a.code || null,
+              },
+              'w2-box-12b': {
+                sampleValue: w2Values.box12b.amount || null,
+                secondaryValue: w2Values.box12b.code || null,
+              },
+              'w2-box-12c': {
+                sampleValue: w2Values.box12c.amount || null,
+                secondaryValue: w2Values.box12c.code || null,
+              },
+              'w2-box-12d': {
+                sampleValue: w2Values.box12d.amount || null,
+                secondaryValue: w2Values.box12d.code || null,
+              },
+              'w2-box-13-statutory': {sampleValue: w2Values.box13Statutory},
+              'w2-box-13-retirement': {sampleValue: w2Values.box13Retirement},
+              'w2-box-13-sickpay': {sampleValue: w2Values.box13SickPay},
+              'w2-box-14-nypfl': {
+                sampleValue: w2Values.box14[0]?.amount || null,
+                secondaryValue: w2Values.box14[0]?.label || null,
+              },
+              'w2-box-14-nysdi': {
+                sampleValue: w2Values.box14[1]?.amount || null,
+                secondaryValue: w2Values.box14[1]?.label || null,
+              },
+              'w2-box-15-state': {sampleValue: w2Values.stateRow1.state || null},
+              'w2-box-15-id': {sampleValue: w2Values.stateRow1.stateId || null},
+              'w2-box-16': {sampleValue: w2Values.stateRow1.stateWages || null},
+              'w2-box-17': {sampleValue: w2Values.stateRow1.stateTax || null},
+              'w2-box-18': {sampleValue: w2Values.stateRow1.localWages || null},
+              'w2-box-19': {sampleValue: w2Values.stateRow1.localTax || null},
+              'w2-box-20': {sampleValue: w2Values.stateRow1.locality || null},
+            };
 
       const ov = overrides[fieldId];
       if (!ov) return base;
@@ -299,7 +455,7 @@ export function DocumentEngineProvider({
         isBlankOnSample: ov.sampleValue === null || ov.sampleValue === '',
       };
     },
-    [document.fields, w2Values]
+    [document.fields, document.id, form1099Values, w2Values]
   );
 
   const selectField = useCallback(
@@ -412,8 +568,11 @@ export function DocumentEngineProvider({
     isUsingSample,
     w2Values,
     liveAnalysis,
+    form1099Values,
+    form1099Analysis,
     recentlyUpdatedIds,
     overrideCount,
+    form1099OverrideCount,
     isGuidedTour,
     selectField,
     setHoveredField: setHoveredFieldId,
@@ -426,6 +585,10 @@ export function DocumentEngineProvider({
     clearManualOverrides,
     loadSampleW2,
     clearBlankW2,
+    update1099Field,
+    clear1099ManualOverrides,
+    loadSample1099,
+    clearBlank1099,
     startGuidedTour,
     stopGuidedTour,
     stepGuidedTour,

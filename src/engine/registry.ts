@@ -13,14 +13,15 @@ export const DOCUMENT_CATALOG: PlannedDocumentEntry[] = [
       'Annual statement issued by employers reporting 2027 wages, tips, pre-tax & OBBBA benefit codes, and federal, state, and local taxes withheld.',
   },
   {
-    id: 'us-irs-1099-nec',
+    id: 'us-irs-1099-nec-2027',
     countryCode: 'US',
     countryName: 'United States',
     category: 'tax',
     shortCode: 'Form 1099-NEC',
-    title: 'Nonemployee Compensation',
-    status: 'planned',
-    summary: 'Independent contractor and freelance compensation reporting.',
+    title: 'Nonemployee Compensation (Copy B · 2027)',
+    status: 'active',
+    summary:
+      'Independent contractor & freelance compensation ($2,100+ 2027 threshold), OBBBA Boxes 1a–1d, 24% backup withholding, and Schedule SE / QBI calculator.',
   },
   {
     id: 'us-irs-w4',

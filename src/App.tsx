@@ -15,6 +15,7 @@ import {
   useDocumentEngine,
 } from './components/engine/DocumentEngineContext';
 import {DocumentsScopeModal} from './components/DocumentsScopeModal';
+import {Form1099OptionsDropdown} from './components/Form1099OptionsDropdown';
 import {FrontPage} from './components/FrontPage';
 import {Pub15TSimulator} from './components/Pub15TSimulator';
 import {ReferenceGuidePage} from './components/ReferenceGuidePage';
@@ -22,6 +23,9 @@ import {TaxAssistantDrawer} from './components/TaxAssistantDrawer';
 import {TopBar, type AppOverlayView} from './components/TopBar';
 import {W2OptionsDropdown} from './components/W2OptionsDropdown';
 import {WageBridgePanel} from './components/WageBridgePanel';
+import {US_1099_NEC_2027_DOCUMENT} from './documents/us-1099-nec-2027';
+import {Form1099InstructionsBackRenderer} from './documents/us-1099-nec-2027/Form1099InstructionsBackRenderer';
+import {Form1099SheetRenderer} from './documents/us-1099-nec-2027/Form1099SheetRenderer';
 import {US_W2_2025_DOCUMENT} from './documents/us-w2-2025';
 import {W2NoticeBackRenderer} from './documents/us-w2-2025/W2NoticeBackRenderer';
 import {W2SheetRenderer} from './documents/us-w2-2025/W2SheetRenderer';
@@ -30,10 +34,13 @@ import {useAppRoute, type AppRoute} from './hooks/useAppRoute';
 import type {Pub15TSimulationInput, Pub15TSimulationResult} from './simulation/pub15t2027';
 
 const SPOTLIGHT_LABELS: Record<string, string> = {
-  identity: 'Identity (a–f)',
+  identity: 'Identity & Party Details',
   'wages-taxes': 'Wages & Taxes (1–11)',
   'benefits-adjustments': 'Benefits & Codes (12–14)',
   'state-local': 'State & Local (15–20)',
+  compensation: 'Compensation (1a–3)',
+  taxes: 'Backup Withholding (4)',
+  state: 'State Tax (5–7)',
 };
 
 function fmtUsd(amount: number): string {
@@ -43,7 +50,13 @@ function fmtUsd(amount: number): string {
   })}`;
 }
 
-function WorkspaceContent() {
+function WorkspaceContent({
+  route,
+  navigate,
+}: {
+  route: AppRoute;
+  navigate: (nextRoute: AppRoute) => void;
+}) {
   const {
     document,
     selectedFieldId,
@@ -56,6 +69,8 @@ function WorkspaceContent() {
     isUsingSample,
     w2Values,
     liveAnalysis,
+    form1099Values,
+    form1099Analysis,
     isGuidedTour,
     stepGuidedTour,
     stopGuidedTour,
@@ -64,7 +79,6 @@ function WorkspaceContent() {
   } = useDocumentEngine();
 
   const prefersReducedMotion = useReducedMotion();
-  const {route, navigate} = useAppRoute();
 
   const [activeOverlay, setActiveOverlay] = useState<AppOverlayView>('none');
   const [assistantOpen, setAssistantOpen] = useState<boolean>(false);
@@ -75,16 +89,26 @@ function WorkspaceContent() {
   const totalFields = useMemo(() => Object.keys(document.fields).length, [document.fields]);
   const selectedField = selectedFieldId ? getField(selectedFieldId) : undefined;
   const isW2Route = route === '/w2' || route === '/w2/notice';
-  const activeSide = route === '/w2/notice' ? 'back' : 'front';
+  const is1099Route = route === '/1099' || route === '/1099/instructions';
+  const isDocRoute = isW2Route || is1099Route;
+  const activeSide =
+    route === '/w2/notice' || route === '/1099/instructions' ? 'back' : 'front';
 
   // Keep DocumentEngineContext activeSide synced with URL route
   useEffect(() => {
-    setActiveSide(route === '/w2/notice' ? 'back' : 'front');
+    setActiveSide(
+      route === '/w2/notice' || route === '/1099/instructions' ? 'back' : 'front'
+    );
   }, [route, setActiveSide]);
 
   const navigateClean = useCallback(
     (nextRoute: AppRoute) => {
-      if (nextRoute !== '/w2' && nextRoute !== '/w2/notice') {
+      const targetIsDoc =
+        nextRoute === '/w2' ||
+        nextRoute === '/w2/notice' ||
+        nextRoute === '/1099' ||
+        nextRoute === '/1099/instructions';
+      if (!targetIsDoc) {
         selectField(null);
         stopGuidedTour();
       }
@@ -94,7 +118,7 @@ function WorkspaceContent() {
     [navigate, selectField, stopGuidedTour]
   );
 
-  const handleSwitchSide = useCallback(
+  const handleSwitchW2Side = useCallback(
     (side: 'front' | 'back') => {
       setActiveOverlay('none');
       if (side === 'back') {
@@ -104,6 +128,21 @@ function WorkspaceContent() {
         }
       } else {
         navigate('/w2');
+      }
+    },
+    [navigate, selectField, selectedFieldId]
+  );
+
+  const handleSwitch1099Side = useCallback(
+    (side: 'front' | 'back') => {
+      setActiveOverlay('none');
+      if (side === 'back') {
+        navigate('/1099/instructions');
+        if (!selectedFieldId || !selectedFieldId.startsWith('1099-inst-')) {
+          selectField('1099-inst-recipient');
+        }
+      } else {
+        navigate('/1099');
       }
     },
     [navigate, selectField, selectedFieldId]
@@ -140,12 +179,16 @@ function WorkspaceContent() {
     []
   );
 
-  const handleAskAboutField = useCallback((label: string) => {
-    setAssistantPrefill(
-      `Explain "${label}" on my 2027 W-2 in simple terms and how it affects my taxes.`
-    );
-    setAssistantOpen(true);
-  }, []);
+  const handleAskAboutField = useCallback(
+    (label: string) => {
+      const formLabel = is1099Route ? '2027 Form 1099-NEC' : '2027 W-2';
+      setAssistantPrefill(
+        `Explain "${label}" on my ${formLabel} in simple terms and how it affects my taxes.`
+      );
+      setAssistantOpen(true);
+    },
+    [is1099Route]
+  );
 
   const handleAskFromSimulator = useCallback((summary: string) => {
     setSimSnapshot(summary);
@@ -172,7 +215,7 @@ function WorkspaceContent() {
         }
       }
       if (
-        isW2Route &&
+        isDocRoute &&
         (isGuidedTour || selectedFieldId) &&
         !(
           e.target instanceof HTMLInputElement ||
@@ -194,8 +237,8 @@ function WorkspaceContent() {
   }, [
     activeOverlay,
     assistantOpen,
+    isDocRoute,
     isGuidedTour,
-    isW2Route,
     selectedFieldId,
     selectField,
     stepGuidedTour,
@@ -209,10 +252,14 @@ function WorkspaceContent() {
         : route === '/reference'
           ? '2027 IRS Box 12 Codes & Tax Tables'
           : selectedField
-            ? `${selectedField.code ?? 'W-2'} · ${selectedField.displayLabel}`
-            : isUsingSample
-              ? '2027 IRS Form W-2 (Sample)'
-              : 'Your Entered 2027 Form W-2';
+            ? `${selectedField.code ?? document.shortCode} · ${selectedField.displayLabel}`
+            : is1099Route
+              ? isUsingSample
+                ? '2027 IRS Form 1099-NEC (Sample)'
+                : 'Your Entered 2027 Form 1099-NEC'
+              : isUsingSample
+                ? '2027 IRS Form W-2 (Sample)'
+                : 'Your Entered 2027 Form W-2';
 
   const assistantContextPayload = useMemo(() => {
     const box12Codes = [w2Values.box12a, w2Values.box12b, w2Values.box12c, w2Values.box12d]
@@ -229,6 +276,18 @@ function WorkspaceContent() {
       box12Codes ? `, Box 12: ${box12Codes}` : ''
     }${w2Values.stateRow1.state ? `, State=${w2Values.stateRow1.state} ($${w2Values.stateRow1.stateTax || '0'} tax)` : ''}.`;
 
+    const live1099Summary = `${isUsingSample ? 'Sample' : 'User-entered'} 2027 Form 1099-NEC: Box 1a Nonemployee Comp=$${
+      form1099Values.box1a || '0'
+    }, Est. Schedule C Expenses=$${form1099Values.estimatedExpenses || '0'}, Net Profit=$${form1099Analysis.netScheduleCProfit.toFixed(
+      2
+    )}, Est. SE Tax (15.3%)=$${form1099Analysis.totalSelfEmploymentTax.toFixed(
+      2
+    )}, Est. 20% QBI Deduction=$${form1099Analysis.estimatedQbiDeduction.toFixed(
+      2
+    )}, Box 4 Backup Withholding=$${form1099Values.box4 || '0'}, Quarterly 1040-ES=$${form1099Analysis.recommendedQuarterly1040ES.toFixed(
+      2
+    )}.`;
+
     const fieldDetail = selectedField
       ? `${selectedField.code ?? ''} ${selectedField.displayLabel} (Value: ${String(
           selectedField.sampleValue ?? 'Blank'
@@ -238,18 +297,37 @@ function WorkspaceContent() {
     return {
       activeView:
         route === '/'
-          ? 'BOTTOMLINE Front Page (2027 US Form W-2 directory)'
+          ? 'BOTTOMLINE Front Page (2027 US Forms W-2 & 1099-NEC directory)'
           : route === '/simulator'
             ? '2027 IRS Publication 15-T & Form W-4 Withholding Simulator'
             : route === '/reference'
               ? '2027 IRS Box 12 Codes, Tax Brackets & W-2 Copies Reference'
-              : activeSide === 'back'
-                ? '2027 IRS Form W-2 Copy B — Reverse Side (Notice to Employee)'
-                : '2027 IRS Form W-2 Copy B — Interactive Document',
-      selectedFieldSummary: `${fieldDetail}${liveW2Summary}`,
+              : route === '/1099/instructions'
+                ? '2027 IRS Form 1099-NEC Copy B — Reverse Side (Instructions for Recipient)'
+                : route === '/1099'
+                  ? '2027 IRS Form 1099-NEC Copy B — Interactive Document'
+                  : activeSide === 'back'
+                    ? '2027 IRS Form W-2 Copy B — Reverse Side (Notice to Employee)'
+                    : '2027 IRS Form W-2 Copy B — Interactive Document',
+      selectedFieldSummary: `${fieldDetail}${is1099Route ? live1099Summary : liveW2Summary}`,
       simulatorSummary: simSnapshot,
     };
-  }, [activeSide, isUsingSample, route, selectedField, simSnapshot, w2Values]);
+  }, [
+    activeSide,
+    form1099Analysis.estimatedQbiDeduction,
+    form1099Analysis.netScheduleCProfit,
+    form1099Analysis.recommendedQuarterly1040ES,
+    form1099Analysis.totalSelfEmploymentTax,
+    form1099Values.box1a,
+    form1099Values.box4,
+    form1099Values.estimatedExpenses,
+    is1099Route,
+    isUsingSample,
+    route,
+    selectedField,
+    simSnapshot,
+    w2Values,
+  ]);
 
   const pageMeta =
     route === '/simulator'
@@ -264,19 +342,33 @@ function WorkspaceContent() {
             subtitle:
               'Official 2027 Box 12 codes (including OBBBA TP, TT, TA), Rev. Proc. 2026-35 brackets, and all six W-2 copies.',
           }
-        : route === '/w2/notice'
+        : route === '/1099/instructions'
           ? {
-              title: 'Form W-2 · Reverse Side Notice (2027)',
+              title: 'Form 1099-NEC · Instructions for Recipient (2027)',
               subtitle:
-                'Click any IRS paragraph printed on the back of Copy B to understand filing rules, EITC, SSN masking, and Form W-2c.',
+                'Click any paragraph printed on the back of Copy B to understand Schedule C, 15.3% SE tax, Sec. 199A QBI, and backup withholding.',
             }
-          : {
-              title: `IRS Form W-2, ${document.taxYear}`,
-              subtitle:
-                interactionMode === 'edit'
-                  ? 'Type your own W-2 numbers, state, and codes directly into the boxes—linked taxes ripple and recalculate dynamically.'
-                  : 'Click any box, code, checkbox, or heading on the form to open its explanation—or switch to Fill My W-2.',
-            };
+          : route === '/1099'
+            ? {
+                title: `IRS Form 1099-NEC, ${document.taxYear}`,
+                subtitle:
+                  interactionMode === 'edit'
+                    ? 'Enter your Box 1a freelance pay and Schedule C expenses—Self-Employment tax, QBI, and quarterly 1040-ES update live.'
+                    : 'Click any box, TIN, OBBBA tip/overtime sub-box, or notice on Copy B—or switch to Fill My 1099.',
+              }
+            : route === '/w2/notice'
+              ? {
+                  title: 'Form W-2 · Reverse Side Notice (2027)',
+                  subtitle:
+                    'Click any IRS paragraph printed on the back of Copy B to understand filing rules, EITC, SSN masking, and Form W-2c.',
+                }
+              : {
+                  title: `IRS Form W-2, ${document.taxYear}`,
+                  subtitle:
+                    interactionMode === 'edit'
+                      ? 'Type your own W-2 numbers, state, and codes directly into the boxes—linked taxes ripple and recalculate dynamically.'
+                      : 'Click any box, code, checkbox, or heading on the form to open its explanation—or switch to Fill My W-2.',
+                };
 
   return (
     <div className="min-h-screen bg-[#F3F4F6] text-slate-900 flex flex-col">
@@ -299,13 +391,20 @@ function WorkspaceContent() {
           >
             <FrontPage
               onOpenUSW2={() => navigateClean('/w2')}
+              onOpenUS1099={() => navigateClean('/1099')}
               onOpenSimulator={() => navigateClean('/simulator')}
               onOpenReference={() => navigateClean('/reference')}
             />
           </motion.main>
         ) : (
           <motion.main
-            key={route === '/w2/notice' ? 'page-w2-back' : `page-${route}`}
+            key={
+              route === '/w2/notice'
+                ? 'page-w2-back'
+                : route === '/1099/instructions'
+                  ? 'page-1099-back'
+                  : `page-${route}`
+            }
             initial={prefersReducedMotion ? false : {opacity: 0, y: 8}}
             animate={{opacity: 1, y: 0}}
             exit={prefersReducedMotion ? {opacity: 0} : {opacity: 0, y: -6}}
@@ -328,7 +427,7 @@ function WorkspaceContent() {
                   <span>United States</span>
                   <span aria-hidden="true">·</span>
                   <span>Tax Year {document.taxYear}</span>
-                  {isW2Route && (
+                  {isDocRoute && (
                     <>
                       <span aria-hidden="true">·</span>
                       <span className="font-mono tabular-nums">
@@ -337,7 +436,9 @@ function WorkspaceContent() {
                       {!isUsingSample && (
                         <>
                           <span aria-hidden="true">·</span>
-                          <span className="font-semibold text-blue-700">Custom W-2 Active</span>
+                          <span className="font-semibold text-blue-700">
+                            {is1099Route ? 'Custom 1099-NEC Active' : 'Custom W-2 Active'}
+                          </span>
                         </>
                       )}
                     </>
@@ -365,7 +466,7 @@ function WorkspaceContent() {
                     {activeSide === 'front' && (
                       <div
                         role="group"
-                        aria-label="W-2 interaction mode"
+                        aria-label={`${document.shortCode} interaction mode`}
                         className="inline-flex border border-slate-300 bg-white p-0.5"
                       >
                         <button
@@ -395,20 +496,29 @@ function WorkspaceContent() {
                           ].join(' ')}
                         >
                           <Pencil className="h-3.5 w-3.5" />
-                          Fill My W-2
+                          {is1099Route ? 'Fill My 1099' : 'Fill My W-2'}
                         </button>
                       </div>
                     )}
 
-                    <W2OptionsDropdown
-                      onSwitchSide={handleSwitchSide}
-                      onOpenWageBridge={() => {
-                        if (route !== '/w2') navigate('/w2');
-                        setActiveOverlay(activeOverlay === 'wage-bridge' ? 'none' : 'wage-bridge');
-                      }}
-                      onOpenPub15T={openSimulatorFromW2}
-                      onOpenReference={() => navigateClean('/reference')}
-                    />
+                    {is1099Route ? (
+                      <Form1099OptionsDropdown
+                        onSwitchSide={handleSwitch1099Side}
+                        onOpenReference={() => navigateClean('/reference')}
+                      />
+                    ) : (
+                      <W2OptionsDropdown
+                        onSwitchSide={handleSwitchW2Side}
+                        onOpenWageBridge={() => {
+                          if (route !== '/w2') navigate('/w2');
+                          setActiveOverlay(
+                            activeOverlay === 'wage-bridge' ? 'none' : 'wage-bridge'
+                          );
+                        }}
+                        onOpenPub15T={openSimulatorFromW2}
+                        onOpenReference={() => navigateClean('/reference')}
+                      />
+                    )}
                   </>
                 )}
 
@@ -432,8 +542,136 @@ function WorkspaceContent() {
             ) : route === '/reference' ? (
               <ReferenceGuidePage
                 onOpenW2={() => navigateClean('/w2')}
+                onOpen1099={() => navigateClean('/1099')}
                 onOpenSimulator={openSimulatorFromW2}
               />
+            ) : is1099Route ? (
+              <div className="mx-auto max-w-[1040px]">
+                {activeSide === 'front' && activeSpotlight !== 'all' && (
+                  <div className="mb-3 flex items-center justify-between text-xs text-slate-600">
+                    <span>
+                      Focused on{' '}
+                      <strong className="text-slate-950">
+                        {SPOTLIGHT_LABELS[activeSpotlight] ?? activeSpotlight}
+                      </strong>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setActiveSpotlight('all')}
+                      className="font-medium text-blue-700 hover:underline cursor-pointer"
+                    >
+                      Show all boxes
+                    </button>
+                  </div>
+                )}
+
+                {activeSide === 'front' ? (
+                  <Form1099SheetRenderer />
+                ) : (
+                  <Form1099InstructionsBackRenderer />
+                )}
+
+                {/* Live 2027 Form 1099-NEC Schedule C / SE / Sec. 199A QBI & 1040-ES Summary Strip */}
+                {activeSide === 'front' && (
+                  <section
+                    aria-label="Live 1099-NEC Schedule SE and quarterly tax summary"
+                    className="mt-4 border border-slate-300 bg-white p-4"
+                  >
+                    <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                      <div className="grid flex-1 grid-cols-2 gap-4 sm:grid-cols-4">
+                        <div>
+                          <span className="text-[11px] font-medium text-slate-500">
+                            Net Schedule C Profit
+                          </span>
+                          <p className="mt-0.5 font-mono text-sm font-bold text-slate-950 tabular-nums">
+                            {fmtUsd(form1099Analysis.netScheduleCProfit)}
+                          </p>
+                          <span className="block font-mono text-[10.5px] text-slate-500 tabular-nums">
+                            Box 1a − {fmtUsd(form1099Analysis.estimatedExpenses)} exp
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-[11px] font-medium text-slate-500">
+                            15.3% Self-Employment Tax
+                          </span>
+                          <div className="mt-0.5 flex items-center gap-1.5">
+                            <span className="font-mono text-sm font-bold text-blue-700 tabular-nums">
+                              {fmtUsd(form1099Analysis.totalSelfEmploymentTax)}
+                            </span>
+                            {form1099Analysis.box1a > 0 && (
+                              <CheckCircle2
+                                aria-label="Calculated on 92.35% of net Schedule C earnings"
+                                className="h-3.5 w-3.5 shrink-0 text-emerald-700"
+                              />
+                            )}
+                          </div>
+                          <span className="block font-mono text-[10.5px] text-slate-500 tabular-nums">
+                            50% ded: {fmtUsd(form1099Analysis.deductibleHalfSETax)}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-[11px] font-medium text-slate-500">
+                            Sec. 199A QBI Deduction (20%)
+                          </span>
+                          <p className="mt-0.5 font-mono text-sm font-bold text-slate-950 tabular-nums">
+                            {fmtUsd(form1099Analysis.estimatedQbiDeduction)}
+                          </p>
+                          <span className="block font-mono text-[10.5px] text-slate-500 tabular-nums">
+                            Std ded: {fmtUsd(form1099Analysis.standardDeduction2027)}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-[11px] font-medium text-slate-500">
+                            Est. Quarterly 1040-ES
+                          </span>
+                          <p className="mt-0.5 font-mono text-sm font-bold text-slate-950 tabular-nums">
+                            {fmtUsd(form1099Analysis.recommendedQuarterly1040ES)}
+                            <span className="ml-1 text-[11px] font-normal text-slate-500">
+                              /qtr
+                            </span>
+                          </p>
+                          <span className="block font-mono text-[10.5px] text-slate-500 tabular-nums">
+                            Fed net due: {fmtUsd(form1099Analysis.remainingFederalBalanceDue)}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => handleSwitch1099Side('back')}
+                          className="inline-flex items-center gap-1.5 border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 hover:border-slate-950 cursor-pointer whitespace-nowrap"
+                        >
+                          Read Recipient Instructions
+                        </button>
+                      </div>
+                    </div>
+
+                    {form1099Analysis.notes.length > 0 && (
+                      <div className="mt-3 space-y-1 border-t border-slate-100 pt-2.5 text-xs text-slate-600">
+                        {form1099Analysis.notes.map((note) => (
+                          <p key={note}>{note}</p>
+                        ))}
+                      </div>
+                    )}
+                  </section>
+                )}
+
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-slate-500">
+                  <span>
+                    {isUsingSample
+                      ? `Sample: ${document.sampleScenario.taxpayerName} · ${document.sampleScenario.employerName} (${document.sampleScenario.location})`
+                      : 'Showing your entered 2027 Form 1099-NEC figures (saved locally in this browser)'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setActiveOverlay('roadmap')}
+                    className="font-medium text-slate-700 underline decoration-slate-300 underline-offset-4 hover:text-blue-700 cursor-pointer"
+                  >
+                    Supported documents &amp; global roadmap
+                  </button>
+                </div>
+              </div>
             ) : (
               <div className="mx-auto max-w-[1040px]">
                 {/* Quiet 1-line note if user filtered to a specific W-2 section */}
@@ -582,8 +820,8 @@ function WorkspaceContent() {
         )}
       </AnimatePresence>
 
-      {/* In-Place Anchored Explanation Dialog popping straight out of the clicked W-2 box */}
-      {isW2Route && (
+      {/* In-Place Anchored Explanation Dialog popping straight out of the clicked box */}
+      {isDocRoute && (
         <AnchoredExplanationDialog
           onAskAboutField={handleAskAboutField}
           onOpenSimulator={openSimulatorFromW2}
@@ -621,9 +859,15 @@ function WorkspaceContent() {
 }
 
 export default function App() {
+  const {route, navigate} = useAppRoute();
+  const activeDocument =
+    route === '/1099' || route === '/1099/instructions'
+      ? US_1099_NEC_2027_DOCUMENT
+      : US_W2_2025_DOCUMENT;
+
   return (
-    <DocumentEngineProvider document={US_W2_2025_DOCUMENT}>
-      <WorkspaceContent />
+    <DocumentEngineProvider document={activeDocument}>
+      <WorkspaceContent route={route} navigate={navigate} />
     </DocumentEngineProvider>
   );
 }

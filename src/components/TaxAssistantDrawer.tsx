@@ -10,9 +10,9 @@ export interface ChatMessage {
 
 const STARTER_QUESTIONS = [
   'Why was so much federal income tax deducted from my paycheck?',
-  'How does checking W-4 Step 2(c) change my withholding in Pub 15-T?',
+  'How do 15.3% Self-Employment tax and Schedule C expenses work on a 1099-NEC?',
   'Why is W-2 Box 1 lower than Box 3 and Box 5?',
-  'What is the difference between tax withheld (Box 2) and my final tax owed?',
+  'What is the $2,100 threshold and 24% backup withholding on 2027 Form 1099-NEC?',
 ];
 
 export function TaxAssistantDrawer({
@@ -38,7 +38,7 @@ export function TaxAssistantDrawer({
     {
       id: 'welcome',
       role: 'assistant',
-      text: 'Ask any question about IRS Form W-2, Form W-4, or how Publication 15-T calculates your paycheck withholding. I can see the section or simulation you currently have open.',
+      text: 'Ask any question about IRS Form W-2, Form 1099-NEC, Form W-4, or how Publication 15-T calculates your taxes. I can see the form or simulation you currently have open.',
     },
   ]);
   const [draft, setDraft] = useState('');
@@ -236,7 +236,7 @@ export function TaxAssistantDrawer({
                       void sendMessage(draft);
                     }
                   }}
-                  placeholder="Ask about your W-2, W-4 setup, or Pub 15-T withholding..."
+                  placeholder="Ask about your W-2, 1099-NEC, W-4 setup, or Pub 15-T..."
                   aria-label="Ask a tax or document question"
                   className="flex-1 resize-none border border-slate-300 bg-white px-3 py-2 text-xs leading-relaxed text-slate-900 placeholder:text-slate-400 focus:border-blue-700 focus:outline-none"
                 />

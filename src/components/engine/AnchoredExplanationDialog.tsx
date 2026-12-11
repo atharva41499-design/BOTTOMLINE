@@ -60,6 +60,7 @@ export function AnchoredExplanationDialog({
     setInteractionMode,
     isUsingSample,
     liveAnalysis,
+    form1099Analysis,
   } = useDocumentEngine();
 
   const prefersReducedMotion = useReducedMotion();
@@ -362,6 +363,17 @@ export function AnchoredExplanationDialog({
                     {liveAnalysis.expectedBox6.toFixed(2)}).
                   </div>
                 )}
+                {field.id === '1099-box-4' &&
+                  form1099Analysis.box4FedWithheld > 0 &&
+                  !form1099Analysis.backupWithholdingMatches24 &&
+                  form1099Analysis.box1a > 0 && (
+                    <div className="border border-amber-300 bg-amber-50 p-2.5 text-xs text-amber-950">
+                      <span className="font-semibold">Live 1099-NEC Check:</span> Your entered Box
+                      4 (${form1099Analysis.box4FedWithheld.toFixed(2)}) differs from standard 24%
+                      backup withholding on Box 1a (${form1099Analysis.expectedBackupWithholding24.toFixed(2)}
+                      ).
+                    </div>
+                  )}
 
                 <div>
                   <h3 className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
@@ -580,6 +592,7 @@ export function AnchoredExplanationDialog({
             <div className="flex items-center gap-1.5">
               {interactionMode === 'explore' &&
                 !field.id.startsWith('w2-notice-') &&
+                !field.id.startsWith('1099-inst-') &&
                 field.interactionMode !== 'copy_guide' &&
                 ![
                   'w2-safe-fast',
@@ -590,6 +603,11 @@ export function AnchoredExplanationDialog({
                   'w2-irs-furnish-note',
                   'w2-box-13-header',
                   'w2-box-14-header',
+                  '1099-omb',
+                  '1099-year',
+                  '1099-header-form',
+                  '1099-copy-b',
+                  '1099-important-notice',
                 ].includes(field.id) && (
                   <button
                     type="button"
@@ -600,7 +618,7 @@ export function AnchoredExplanationDialog({
                     className="inline-flex items-center gap-1 border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-800 hover:border-blue-700 hover:text-blue-700 cursor-pointer"
                   >
                     <Pencil className="h-3 w-3" />
-                    Fill My W-2
+                    {document.id === 'us-irs-1099-nec-2027' ? 'Fill My 1099' : 'Fill My W-2'}
                   </button>
                 )}
               {(field.id === 'w2-box-1' || field.id === 'w2-box-2') && (

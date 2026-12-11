@@ -8,11 +8,6 @@ const UPCOMING_REPORTS = [
     summary: 'How your filing status, dependents, and extra withholding instruct payroll.',
   },
   {
-    code: 'Form 1099-NEC',
-    title: 'Nonemployee Compensation',
-    summary: 'Freelance, contract, and self-employment income reported without tax withheld.',
-  },
-  {
     code: 'Form 1099-INT / DIV',
     title: 'Interest & Dividend Statements',
     summary: 'Bank interest, ordinary dividends, and qualified capital distributions.',
@@ -26,17 +21,19 @@ const UPCOMING_REPORTS = [
 
 export function FrontPage({
   onOpenUSW2,
+  onOpenUS1099,
   onOpenSimulator,
   onOpenReference,
 }: {
   onOpenUSW2: () => void;
+  onOpenUS1099: () => void;
   onOpenSimulator: () => void;
   onOpenReference: () => void;
 }) {
   const prefersReducedMotion = useReducedMotion();
 
   return (
-    <div className="mx-auto flex w-full max-w-[880px] flex-1 flex-col justify-center px-4 py-10 sm:px-6 sm:py-14">
+    <div className="mx-auto flex w-full max-w-[960px] flex-1 flex-col justify-center px-4 py-10 sm:px-6 sm:py-14">
       {/* Editorial Hero */}
       <motion.header
         initial={prefersReducedMotion ? false : {opacity: 0, y: 10}}
@@ -55,41 +52,69 @@ export function FrontPage({
         </p>
       </motion.header>
 
-      {/* Primary Live Report Link: US W-2 */}
+      {/* Primary Live IRS Document Links: US W-2 & US 1099-NEC */}
       <motion.section
-        aria-label="Available reports"
+        aria-label="Published interactive IRS forms"
         initial={prefersReducedMotion ? false : {opacity: 0, y: 12}}
         animate={{opacity: 1, y: 0}}
         transition={{duration: 0.32, delay: 0.05, ease: [0.16, 1, 0.3, 1]}}
         className="mt-7 space-y-3"
       >
-        <button
-          type="button"
-          onClick={onOpenUSW2}
-          className="group flex w-full flex-col justify-between gap-5 border-[1.5px] border-slate-900 bg-white px-6 py-6 text-left transition-all hover:border-blue-700 hover:bg-blue-50/25 sm:flex-row sm:items-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700"
-        >
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-              <span className="font-mono font-bold text-blue-700">IRS FORM W-2</span>
-              <span aria-hidden="true">·</span>
-              <span>Tax Year 2027</span>
-              <span aria-hidden="true">·</span>
-              <span>OBBBA &amp; Dynamic Box Sync</span>
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          {/* US Form W-2 */}
+          <button
+            type="button"
+            onClick={onOpenUSW2}
+            className="group flex flex-col justify-between gap-5 border-[1.5px] border-slate-900 bg-white px-6 py-6 text-left transition-all hover:border-blue-700 hover:bg-blue-50/25 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700"
+          >
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                <span className="font-mono font-bold text-blue-700">IRS FORM W-2</span>
+                <span aria-hidden="true">·</span>
+                <span>2027 Employees</span>
+              </div>
+              <h2 className="mt-1.5 font-display text-2xl font-bold tracking-tight text-slate-950 group-hover:text-blue-800">
+                US W-2
+              </h2>
+              <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
+                Explore every box on your 2027 Wage and Tax Statement, enter your own salary and
+                401(k) codes, and watch FICA and federal withholding ripple live.
+              </p>
             </div>
-            <h2 className="mt-1.5 font-display text-2xl font-bold tracking-tight text-slate-950 group-hover:text-blue-800">
-              US W-2
-            </h2>
-            <p className="mt-1 text-sm leading-relaxed text-slate-600">
-              Explore every box on your 2027 Wage and Tax Statement, enter your own numbers with
-              animated live recalculations, and inspect every IRS rule in place.
-            </p>
-          </div>
 
-          <span className="inline-flex shrink-0 items-center gap-1.5 self-start bg-slate-950 px-4 py-2.5 text-xs font-semibold text-white transition-colors group-hover:bg-blue-700 sm:self-center whitespace-nowrap">
-            Open US W-2
-            <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
-          </span>
-        </button>
+            <span className="inline-flex w-fit items-center gap-1.5 bg-slate-950 px-4 py-2.5 text-xs font-semibold text-white transition-colors group-hover:bg-blue-700 whitespace-nowrap">
+              Open US W-2
+              <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+            </span>
+          </button>
+
+          {/* US Form 1099-NEC (Newly Published!) */}
+          <button
+            type="button"
+            onClick={onOpenUS1099}
+            className="group flex flex-col justify-between gap-5 border-[1.5px] border-slate-900 bg-white px-6 py-6 text-left transition-all hover:border-blue-700 hover:bg-blue-50/25 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700"
+          >
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                <span className="font-mono font-bold text-blue-700">IRS FORM 1099-NEC</span>
+                <span aria-hidden="true">·</span>
+                <span>2027 Contractors ($2,100+)</span>
+              </div>
+              <h2 className="mt-1.5 font-display text-2xl font-bold tracking-tight text-slate-950 group-hover:text-blue-800">
+                US 1099-NEC
+              </h2>
+              <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
+                Decode Copy B boxes 1a–1d and backup withholding, enter your freelance earnings and
+                Schedule C expenses, and estimate 15.3% SE tax + quarterly 1040-ES.
+              </p>
+            </div>
+
+            <span className="inline-flex w-fit items-center gap-1.5 bg-slate-950 px-4 py-2.5 text-xs font-semibold text-white transition-colors group-hover:bg-blue-700 whitespace-nowrap">
+              Open US 1099-NEC
+              <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+            </span>
+          </button>
+        </div>
 
         {/* Dedicated Companion Pages */}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

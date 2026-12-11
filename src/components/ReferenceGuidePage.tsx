@@ -20,9 +20,11 @@ function fmtUsdWhole(n: number): string {
 
 export function ReferenceGuidePage({
   onOpenW2,
+  onOpen1099,
   onOpenSimulator,
 }: {
   onOpenW2: () => void;
+  onOpen1099?: () => void;
   onOpenSimulator: () => void;
 }) {
   const [box12Query, setBox12Query] = useState('');
@@ -293,6 +295,16 @@ export function ReferenceGuidePage({
             <FileText className="h-3.5 w-3.5" />
             Explore Interactive W-2
           </button>
+          {onOpen1099 && (
+            <button
+              type="button"
+              onClick={onOpen1099}
+              className="inline-flex items-center gap-1.5 border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-900 hover:border-slate-950 cursor-pointer"
+            >
+              <FileText className="h-3.5 w-3.5" />
+              Explore Form 1099-NEC ($2,100 Rule)
+            </button>
+          )}
           <button
             type="button"
             onClick={onOpenSimulator}
