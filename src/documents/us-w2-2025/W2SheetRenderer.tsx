@@ -1,6 +1,8 @@
+import {motion, useReducedMotion} from 'motion/react';
+import {RotateCcw} from 'lucide-react';
 import {InteractiveField} from '../../components/engine/InteractiveField';
 import {useDocumentEngine} from '../../components/engine/DocumentEngineContext';
-import {IRS_2025_BOX_12_CODES} from './box12Codes';
+import {IRS_2027_BOX_12_CODES} from './box12Codes';
 import {US_STATE_CODES, type W2EditableValues} from './w2LiveState';
 
 function formatMoney(val: string | boolean | null | undefined): string {
@@ -20,13 +22,20 @@ function MoneyDisplay({
   value: string;
   placeholder?: string;
 }) {
+  const prefersReducedMotion = useReducedMotion();
   if (!value) {
     return <span className="font-mono text-[12px] text-slate-400">{placeholder}</span>;
   }
   return (
-    <span className="font-mono text-[13.5px] font-semibold text-slate-950 tabular-nums">
+    <motion.span
+      key={value}
+      initial={prefersReducedMotion ? false : {opacity: 0.45, y: 3}}
+      animate={{opacity: 1, y: 0}}
+      transition={{duration: 0.22, ease: [0.16, 1, 0.3, 1]}}
+      className="inline-block font-mono text-[13.5px] font-semibold text-slate-950 tabular-nums"
+    >
       {formatMoney(value)}
-    </span>
+    </motion.span>
   );
 }
 
@@ -37,6 +46,8 @@ export function W2SheetRenderer() {
     setAutoCalcEnabled,
     w2Values,
     updateW2Field,
+    clearManualOverrides,
+    overrideCount,
     loadSampleW2,
     clearBlankW2,
     isUsingSample,
@@ -133,12 +144,22 @@ export function W2SheetRenderer() {
                     onChange={(e) => setAutoCalcEnabled(e.target.checked)}
                     className="h-3.5 w-3.5 accent-blue-700"
                   />
-                  <span>Auto-calculate linked boxes (1, 3, 4, 5, 6, 16)</span>
+                  <span>Auto-calculate linked boxes (1, 2, 3, 4, 5, 6, 16, 18)</span>
                 </label>
               </div>
             </div>
 
-            <div className="flex shrink-0 items-center gap-2">
+            <div className="flex shrink-0 flex-wrap items-center gap-2">
+              {overrideCount > 0 && (
+                <button
+                  type="button"
+                  onClick={clearManualOverrides}
+                  className="inline-flex items-center gap-1 border border-amber-400 bg-amber-50 px-2.5 py-1.5 text-xs font-semibold text-amber-950 hover:bg-amber-100 cursor-pointer whitespace-nowrap"
+                >
+                  <RotateCcw className="h-3 w-3" />
+                  Re-sync auto boxes ({overrideCount})
+                </button>
+              )}
               <button
                 type="button"
                 onClick={clearBlankW2}
@@ -158,17 +179,19 @@ export function W2SheetRenderer() {
             </div>
           </div>
           <p className="mt-2 text-[11px] text-slate-500">
-            Type directly into any box below to mirror your paper W-2. Click any box&apos;s{' '}
-            <span className="font-semibold text-slate-700">?</span> icon to open its explanation.
+            Type directly into any box below to mirror your paper W-2—dependent boxes ripple and
+            recalculate automatically under 2027 IRS rules. Click{' '}
+            <span className="font-semibold text-slate-700">?</span> on any box to open its
+            explanation.
           </p>
         </div>
       )}
 
-      {/* Authentic 2025 IRS Form W-2 Sheet */}
+      {/* Authentic 2027 IRS Form W-2 Sheet */}
       <div
         className="paper-sheet relative w-full border border-slate-300 bg-white px-4 py-4 text-slate-900 sm:px-7 sm:py-6"
         role="region"
-        aria-label="Interactive 2025 IRS Form W-2, Copy B"
+        aria-label="Interactive 2027 IRS Form W-2, Copy B"
       >
         {/* Top IRS Header Margin Row */}
         <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] leading-tight">
@@ -722,7 +745,7 @@ export function W2SheetRenderer() {
                           className="w-16 border border-slate-300 bg-slate-50 px-1 py-1 font-mono text-xs font-bold text-slate-950 focus:border-blue-700 focus:outline-none"
                         >
                           <option value="">--</option>
-                          {IRS_2025_BOX_12_CODES.map((c) => (
+                          {IRS_2027_BOX_12_CODES.map((c) => (
                             <option key={c.code} value={c.code}>
                               {c.code}
                             </option>
@@ -822,7 +845,8 @@ export function W2SheetRenderer() {
                       className="px-2.5 pt-1.5 pb-1"
                     >
                       <div className="text-[10px] font-medium leading-tight text-slate-800">
-                        <span className="font-bold">14</span> Other
+                        <span className="font-bold">14a</span> Other{' '}
+                        <span className="text-slate-500">· 14b Tipped Code</span>
                       </div>
                     </InteractiveField>
 
@@ -934,7 +958,7 @@ export function W2SheetRenderer() {
                               className="w-16 border border-slate-300 bg-slate-50 px-1 py-1 font-mono text-xs font-bold text-slate-950 focus:border-blue-700 focus:outline-none"
                             >
                               <option value="">--</option>
-                              {IRS_2025_BOX_12_CODES.map((c) => (
+                              {IRS_2027_BOX_12_CODES.map((c) => (
                                 <option key={c.code} value={c.code}>
                                   {c.code}
                                 </option>
@@ -1345,7 +1369,7 @@ export function W2SheetRenderer() {
                   Wage and Tax Statement
                 </span>
                 <span className="ml-2 font-mono text-[20px] font-bold tracking-tight leading-none">
-                  2025
+                  2027
                 </span>
               </div>
             </InteractiveField>

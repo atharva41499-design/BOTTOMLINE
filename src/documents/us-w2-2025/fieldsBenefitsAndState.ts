@@ -1,8 +1,8 @@
 import type {DocumentFieldDefinition} from '../../engine/types';
 
-const DOC_ID = 'us-irs-w2-2025';
-const YEAR = 2025;
-const VERSION = 'Copy B (Rev. 2025)';
+const DOC_ID = 'us-irs-w2-2027';
+const YEAR = 2027;
+const VERSION = 'Copy B (Rev. 2027)';
 
 const IRS_INST_URL = 'https://www.irs.gov/instructions/iw2w3';
 const IRS_W2_URL = 'https://www.irs.gov/forms-pubs/about-form-w-2';
@@ -23,21 +23,21 @@ export const W2_BENEFITS_AND_STATE_FIELDS: Record<string, DocumentFieldDefinitio
     interactionMode: 'box12_lookup',
     explanation: {
       whatIsThis:
-        'A multi-row coded section (slots 12a through 12d) where employers report specialized retirement contributions, health benefits, stock-option income, or uncollected taxes using IRS letter codes.',
+        'A multi-row coded section (slots 12a through 12d) where employers report specialized retirement contributions, health benefits, OBBBA deductions (tips, overtime, Trump accounts), stock-option income, or uncollected taxes using IRS letter codes.',
       whyIsItHere:
-        'Rather than adding 25 separate boxes to Form W-2, the IRS uses a compact letter-code system (A through II) so each line carries both a rule code and a dollar amount.',
+        'Rather than adding 30 separate boxes to Form W-2, the IRS uses a compact letter-code system (A through II plus TP, TT, and TA under Public Law 119-21) so each line carries both a rule code and a dollar amount.',
       whatDoesItMean:
-        'The letters "a, b, c, d" on the left are just row labels—they are NOT tax codes! The actual IRS meaning comes from the letter printed inside the Code column (like D, W, or DD).',
+        'The letters "a, b, c, d" on the left are just row labels—they are NOT tax codes! The actual IRS meaning comes from the code printed inside the Code column (like D, W, DD, TP, or TT).',
       whyShouldICare:
-        'Some Box 12 codes lowered your Box 1 taxable pay (Code D), some require a separate tax form (Code W -> Form 8889), and some are purely informational (Code DD).',
+        'Some Box 12 codes lowered your Box 1 taxable pay (Code D), some unlock new OBBBA deductions on Schedule 1-A (Codes TP and TT), some require Form 8889 (Code W), and some are purely informational (Code DD).',
       whereDoesItGo:
-        'Depends entirely on the specific code letter—use the 2025 Box 12 Code Explorer below to inspect any code from A to II.',
+        'Depends entirely on the specific code letter—use the 2027 Box 12 Code Explorer to inspect any code.',
     },
     relatedFieldIds: ['w2-box-12a', 'w2-box-12b', 'w2-box-12c', 'w2-box-12d', 'w2-box-1'],
     sources: [
       {
         authority: 'Internal Revenue Service (IRS)',
-        title: '2025 General Instructions for Forms W-2 and W-3 — Box 12 Codes',
+        title: '2027 General Instructions for Forms W-2 and W-3 — Box 12 Codes',
         url: IRS_INST_URL,
       },
     ],
@@ -59,13 +59,13 @@ export const W2_BENEFITS_AND_STATE_FIELDS: Record<string, DocumentFieldDefinitio
     interactionMode: 'box12_lookup',
     explanation: {
       whatIsThis:
-        'Code D reports the total pre-tax money you chose to defer from your paychecks into a traditional 401(k) retirement plan during 2025.',
+        'Code D reports the total pre-tax money you chose to defer from your paychecks into a traditional 401(k) retirement plan during 2027.',
       whyIsItHere:
-        'Explains why your federal taxable wages (Box 1) are lower than your Social Security and Medicare wages (Boxes 3 and 5), and verifies you stayed within the 2025 IRS deferral cap.',
+        'Explains why your federal taxable wages (Box 1) are lower than your Social Security and Medicare wages (Boxes 3 and 5), and verifies you stayed within the 2027 IRS deferral cap.',
       whatDoesItMean:
-        'Maya deferred $7,200.00 into her 401(k) (well within the 2025 annual limit of $23,500 for employees under age 50). That $7,200.00 was subtracted before computing Box 1 ($85,800.00) and Box 16 ($85,800.00), while remaining in Boxes 3 and 5 ($93,000.00).',
+        'Maya deferred $7,200.00 into her 401(k) (well within the 2027 annual limit of $25,500 for employees under age 50). That $7,200.00 was subtracted before computing Box 1 ($85,800.00) and Box 16 ($85,800.00), while remaining in Boxes 3 and 5 ($93,000.00).',
       whyShouldICare:
-        'Do NOT deduct this $7,200.00 a second time on your tax return—it has already been excluded from Box 1! Also check if you qualify for the Saver’s Credit (Form 8880) or if multiple jobs pushed your combined Code D/E/G/AA deferrals over $23,500.',
+        'Do NOT deduct this $7,200.00 a second time on your tax return—it has already been excluded from Box 1! Also check if you qualify for the Saver’s Credit (Form 8880) or if multiple jobs pushed your combined Code D/E/G/AA deferrals over $25,500 ($34,000 if age 50+, or $37,250 if ages 60–63).',
       whereDoesItGo:
         'Entered in tax software as Box 12 Code D; triggers the "Retirement plan" checkbox in Box 13 and checks eligibility for Form 8880.',
       circumstancesNote:
@@ -75,7 +75,7 @@ export const W2_BENEFITS_AND_STATE_FIELDS: Record<string, DocumentFieldDefinitio
     sources: [
       {
         authority: 'Internal Revenue Service (IRS)',
-        title: '2025 Instructions for Forms W-2 and W-3 — Code D & 401(k) Limits',
+        title: '2027 Instructions for Forms W-2 and W-3 — Code D & 401(k) Limit ($25,500)',
         url: IRS_INST_URL,
       },
     ],
@@ -101,9 +101,9 @@ export const W2_BENEFITS_AND_STATE_FIELDS: Record<string, DocumentFieldDefinitio
       whyIsItHere:
         'HSA contributions made through payroll are excluded from Boxes 1, 3, and 5. The IRS requires them to be reported here so you can reconcile them against your annual HSA limit.',
       whatDoesItMean:
-        'In 2025, Maya’s employer contributed $900.00 and Maya contributed $600.00 pre-tax via payroll, totaling $1,500.00. Notice that $600.00 was excluded from Boxes 1, 3, and 5 (along with her $2,400.00 health premium).',
+        'In 2027, Maya’s employer contributed $900.00 and Maya contributed $600.00 pre-tax via payroll, totaling $1,500.00. Notice that $600.00 was excluded from Boxes 1, 3, and 5 (along with her $2,400.00 health premium).',
       whyShouldICare:
-        'Because Code W appears on your W-2, you MUST file Form 8889 with your Form 1040 to confirm you were enrolled in an HSA-eligible High-Deductible Health Plan (HDHP) and stayed within the 2025 limit ($4,300 self-only / $8,550 family).',
+        'Because Code W appears on your W-2, you MUST file Form 8889 with your Form 1040 to confirm you were enrolled in an HSA-eligible High-Deductible Health Plan (HDHP) and stayed within the 2027 IRS limit ($4,500 self-only / $9,000 family, +$1,000 if age 55+).',
       whereDoesItGo:
         'Form 8889, Line 9 ("Employer contributions made to your HSAs"). Do NOT claim a second tax deduction on Line 2 for money already reported in Code W.',
       circumstancesNote:
@@ -113,7 +113,7 @@ export const W2_BENEFITS_AND_STATE_FIELDS: Record<string, DocumentFieldDefinitio
     sources: [
       {
         authority: 'Internal Revenue Service (IRS)',
-        title: 'Instructions for Form 8889 & W-2 Code W (2025)',
+        title: 'Instructions for Form 8889 & 2027 HSA Limits ($4,500 / $9,000)',
         url: 'https://www.irs.gov/instructions/i8889',
       },
     ],
@@ -185,7 +185,7 @@ export const W2_BENEFITS_AND_STATE_FIELDS: Record<string, DocumentFieldDefinitio
     sources: [
       {
         authority: 'Internal Revenue Service (IRS)',
-        title: '2025 General Instructions for Forms W-2 and W-3 — Multiple Box 12 Codes',
+        title: '2027 General Instructions for Forms W-2 and W-3 — Multiple Box 12 Codes',
         url: IRS_INST_URL,
       },
     ],
@@ -217,7 +217,7 @@ export const W2_BENEFITS_AND_STATE_FIELDS: Record<string, DocumentFieldDefinitio
     sources: [
       {
         authority: 'Internal Revenue Service (IRS)',
-        title: '2025 General Instructions for Forms W-2 and W-3 — Box 13',
+        title: '2027 General Instructions for Forms W-2 and W-3 — Box 13',
         url: IRS_INST_URL,
       },
     ],
@@ -271,7 +271,7 @@ export const W2_BENEFITS_AND_STATE_FIELDS: Record<string, DocumentFieldDefinitio
     layoutSlot: 'box-13-retirement',
     explanation: {
       whatIsThis:
-        'Confirms you were an active participant in an employer-sponsored retirement plan (such as a 401(k), 403(b), SEP, SIMPLE, or traditional pension) during any part of 2025.',
+        'Confirms you were an active participant in an employer-sponsored retirement plan (such as a 401(k), 403(b), SEP, SIMPLE, or traditional pension) during any part of 2027.',
       whyIsItHere:
         'The IRS uses this checkbox to enforce income limits on deducting contributions to a separate Traditional IRA.',
       whatDoesItMean:
@@ -287,7 +287,7 @@ export const W2_BENEFITS_AND_STATE_FIELDS: Record<string, DocumentFieldDefinitio
     sources: [
       {
         authority: 'Internal Revenue Service (IRS)',
-        title: '2025 Instructions for Forms W-2 and W-3 — Retirement Plan Checkbox',
+        title: '2027 Instructions for Forms W-2 and W-3 — Retirement Plan Checkbox',
         url: IRS_INST_URL,
       },
     ],
@@ -311,7 +311,7 @@ export const W2_BENEFITS_AND_STATE_FIELDS: Record<string, DocumentFieldDefinitio
       whyIsItHere:
         'Third-party insurers often file a separate W-2 (or send data to your employer to include here) so taxable disability benefits are properly reconciled with Box 12 Code J (nontaxable sick pay).',
       whatDoesItMean:
-        'Unchecked here—Maya received no third-party disability/sick pay in 2025.',
+        'Unchecked here—Maya received no third-party disability/sick pay in 2027.',
       whyShouldICare:
         'If you took medical leave paid by an insurer and received a second W-2 with this box checked, make sure you include it on your tax return—and check Box 12 Code J for any tax-free portion.',
       whereDoesItGo:
@@ -321,7 +321,7 @@ export const W2_BENEFITS_AND_STATE_FIELDS: Record<string, DocumentFieldDefinitio
     sources: [
       {
         authority: 'Internal Revenue Service (IRS)',
-        title: '2025 General Instructions for Forms W-2 and W-3 — Third-party sick pay',
+        title: '2027 General Instructions for Forms W-2 and W-3 — Third-party sick pay',
         url: IRS_INST_URL,
       },
     ],
@@ -332,30 +332,30 @@ export const W2_BENEFITS_AND_STATE_FIELDS: Record<string, DocumentFieldDefinitio
     documentId: DOC_ID,
     taxYear: YEAR,
     version: VERSION,
-    code: 'Box 14',
-    displayLabel: 'Box 14 — Other (Employer Informational Items)',
-    printedLabel: '14 Other',
+    code: 'Box 14a / 14b',
+    displayLabel: 'Box 14a Other & Box 14b Treasury Tipped Occupation Code',
+    printedLabel: '14a Other · 14b Tipped Code',
     fieldType: 'instruction',
     sampleValue: 'NYPFL / NYSDI',
     sectionId: 'benefits-adjustments',
     layoutSlot: 'box-14-header',
     explanation: {
       whatIsThis:
-        'An open-ended box where employers report miscellaneous payroll items that do not have their own dedicated numbered box or Box 12 letter code.',
+        'Under the updated OBBBA W-2 layout, Box 14 splits into Box 14a ("Other") for employer/state payroll disclosures (like NYPFL, NYSDI, CASDI, or union dues) and Box 14b for your Treasury Tipped Occupation Code(s) when claiming qualified tip deductions.',
       whyIsItHere:
-        'State-mandated employee payroll programs (like New York Paid Family Leave, NY SDI, California CASDI, union dues, or commuter benefits) require a place on Form W-2.',
+        'State-mandated employee payroll programs require a slot on Form W-2, and starting under OBBBA (Public Law 119-21), tipped workers need a verified occupation code in 14b alongside Box 12 Code TP.',
       whatDoesItMean:
-        'Because labels in Box 14 are not standardized nationwide by the IRS, employers use short abbreviations like NYPFL or NYSDI. Click each individual line inside Box 14 to see what Maya’s entries mean.',
+        'Maya has non-tipped state payroll entries (NYPFL and NYSDI) in Box 14a, and Box 14b stays blank.',
       whyShouldICare:
-        'Some Box 14 items (like state disability/family leave taxes) may qualify as deductible state taxes if you itemize deductions on Schedule A; others are strictly informational.',
+        'If you claim the OBBBA "No Tax on Tips" deduction on Schedule 1-A, verify both Box 12 Code TP and your Treasury Tipped Occupation Code in Box 14b.',
       whereDoesItGo:
-        'Depends on the item—may feed Schedule A (if itemizing) or state tax forms, or stay informational.',
+        'Box 14a may feed Schedule A (if itemizing SALT) or stay informational; Box 14b validates tip-occupation eligibility on Form 1040 Schedule 1-A.',
     },
     relatedFieldIds: ['w2-box-14-nypfl', 'w2-box-14-nysdi', 'w2-box-17'],
     sources: [
       {
         authority: 'Internal Revenue Service (IRS)',
-        title: '2025 General Instructions for Forms W-2 and W-3 — Box 14',
+        title: '2027 General Instructions for Forms W-2 and W-3 — Box 14a & 14b',
         url: IRS_INST_URL,
       },
     ],
@@ -380,9 +380,9 @@ export const W2_BENEFITS_AND_STATE_FIELDS: Record<string, DocumentFieldDefinitio
       whyIsItHere:
         'New York State requires employers to report total annual PFL employee deductions on Form W-2 (typically in Box 14) because PFL is a mandatory state payroll contribution.',
       whatDoesItMean:
-        'For 2025, the NY PFL employee contribution rate is 0.388% of gross wages, capped at an annual maximum of $354.53 (reached once wages pass $91,373.88). With $96,000 gross pay, Maya hit the exact 2025 cap of $354.53.',
+        'NY PFL contributions are capped annually by New York State. On $96,000 gross pay, this shows Maya’s full-year employee NYPFL payroll deduction.',
       whyShouldICare:
-        'If you switched jobs in 2025 and your combined NYPFL across two W-2s exceeded $354.53, you can request a refund of the excess from your employers—and NYPFL may count toward state/local taxes if you itemize on Schedule A.',
+        'If you switched jobs and your combined NYPFL across two W-2s exceeded the annual NY statutory cap, you can request a refund of the excess from your employers—and NYPFL may count toward state/local taxes if you itemize on Schedule A.',
       whereDoesItGo:
         'Potentially Schedule A (State and Local Taxes, subject to the federal SALT cap) if itemizing; otherwise informational.',
     },
@@ -390,7 +390,7 @@ export const W2_BENEFITS_AND_STATE_FIELDS: Record<string, DocumentFieldDefinitio
     sources: [
       {
         authority: 'New York State Paid Family Leave / IRS',
-        title: '2025 NY PFL Contribution Rate (0.388%, max $354.53)',
+        title: 'NY Paid Family Leave Contribution & Box 14 Reporting',
         url: 'https://paidfamilyleave.ny.gov/cost-and-deductions',
       },
     ],
@@ -460,7 +460,7 @@ export const W2_BENEFITS_AND_STATE_FIELDS: Record<string, DocumentFieldDefinitio
     sources: [
       {
         authority: 'Internal Revenue Service (IRS)',
-        title: '2025 General Instructions for Forms W-2 and W-3 — Boxes 15–20',
+        title: '2027 General Instructions for Forms W-2 and W-3 — Boxes 15–20',
         url: IRS_INST_URL,
       },
     ],
@@ -495,7 +495,7 @@ export const W2_BENEFITS_AND_STATE_FIELDS: Record<string, DocumentFieldDefinitio
     sources: [
       {
         authority: 'Internal Revenue Service (IRS)',
-        title: '2025 General Instructions for Forms W-2 and W-3 — Box 15',
+        title: '2027 General Instructions for Forms W-2 and W-3 — Box 15',
         url: IRS_INST_URL,
       },
     ],
@@ -532,7 +532,7 @@ export const W2_BENEFITS_AND_STATE_FIELDS: Record<string, DocumentFieldDefinitio
     sources: [
       {
         authority: 'Internal Revenue Service (IRS)',
-        title: '2025 General Instructions for Forms W-2 and W-3 — Box 16',
+        title: '2027 General Instructions for Forms W-2 and W-3 — Box 16',
         url: IRS_INST_URL,
       },
     ],
@@ -553,11 +553,11 @@ export const W2_BENEFITS_AND_STATE_FIELDS: Record<string, DocumentFieldDefinitio
     interactionMode: 'state_local_guide',
     explanation: {
       whatIsThis:
-        'The total state income tax withheld from your paychecks in 2025 and remitted to the state in Box 15.',
+        'The total state income tax withheld from your paychecks in 2027 and remitted to the state in Box 15.',
       whyIsItHere:
         'Works just like Box 2, except for your state government rather than the IRS.',
       whatDoesItMean:
-        '$4,485.00 was pre-paid toward Maya’s 2025 New York State income tax. When she completes her NY return, she will either get a refund or pay any shortfall.',
+        '$4,485.00 was pre-paid toward Maya’s 2027 New York State income tax. When she completes her NY return, she will either get a refund or pay any shortfall.',
       whyShouldICare:
         'Also counts toward the federal State and Local Tax (SALT) deduction if you itemize deductions on federal Schedule A instead of taking the Standard Deduction.',
       whereDoesItGo:
@@ -567,7 +567,7 @@ export const W2_BENEFITS_AND_STATE_FIELDS: Record<string, DocumentFieldDefinitio
     sources: [
       {
         authority: 'Internal Revenue Service (IRS)',
-        title: '2025 General Instructions for Forms W-2 and W-3 — Box 17',
+        title: '2027 General Instructions for Forms W-2 and W-3 — Box 17',
         url: IRS_INST_URL,
       },
     ],
@@ -602,7 +602,7 @@ export const W2_BENEFITS_AND_STATE_FIELDS: Record<string, DocumentFieldDefinitio
     sources: [
       {
         authority: 'Internal Revenue Service (IRS)',
-        title: '2025 General Instructions for Forms W-2 and W-3 — Box 18',
+        title: '2027 General Instructions for Forms W-2 and W-3 — Box 18',
         url: IRS_INST_URL,
       },
     ],
@@ -623,7 +623,7 @@ export const W2_BENEFITS_AND_STATE_FIELDS: Record<string, DocumentFieldDefinitio
     interactionMode: 'state_local_guide',
     explanation: {
       whatIsThis:
-        'Total city or local income tax withheld from your paychecks during 2025.',
+        'Total city or local income tax withheld from your paychecks during 2027.',
       whyIsItHere:
         'Credits you for local taxes already deducted from your pay when you settle your city or county tax return.',
       whatDoesItMean:
@@ -637,7 +637,7 @@ export const W2_BENEFITS_AND_STATE_FIELDS: Record<string, DocumentFieldDefinitio
     sources: [
       {
         authority: 'Internal Revenue Service (IRS)',
-        title: '2025 General Instructions for Forms W-2 and W-3 — Box 19',
+        title: '2027 General Instructions for Forms W-2 and W-3 — Box 19',
         url: IRS_INST_URL,
       },
     ],
@@ -672,7 +672,7 @@ export const W2_BENEFITS_AND_STATE_FIELDS: Record<string, DocumentFieldDefinitio
     sources: [
       {
         authority: 'Internal Revenue Service (IRS)',
-        title: '2025 General Instructions for Forms W-2 and W-3 — Box 20',
+        title: '2027 General Instructions for Forms W-2 and W-3 — Box 20',
         url: IRS_INST_URL,
       },
     ],
@@ -707,7 +707,7 @@ export const W2_BENEFITS_AND_STATE_FIELDS: Record<string, DocumentFieldDefinitio
     sources: [
       {
         authority: 'Internal Revenue Service (IRS)',
-        title: '2025 General Instructions for Forms W-2 and W-3 — Boxes 15–20',
+        title: '2027 General Instructions for Forms W-2 and W-3 — Boxes 15–20',
         url: IRS_INST_URL,
       },
     ],
@@ -740,7 +740,7 @@ export const W2_BENEFITS_AND_STATE_FIELDS: Record<string, DocumentFieldDefinitio
     sources: [
       {
         authority: 'Internal Revenue Service (IRS)',
-        title: '2025 Form W-2 Copy B — Notice to Employee',
+        title: '2027 Form W-2 Copy B — Notice to Employee',
         url: IRS_W2_URL,
       },
     ],
@@ -764,7 +764,7 @@ export const W2_BENEFITS_AND_STATE_FIELDS: Record<string, DocumentFieldDefinitio
       whyIsItHere:
         'By law and IRS outreach policy, every Form W-2 Copy B must notify workers about EITC eligibility each year.',
       whyShouldICare:
-        'EITC eligibility depends on your 2025 earned income, adjusted gross income (AGI), investment income limit, filing status, and qualifying children (though workers without children can also qualify within lower income bounds).',
+        'EITC eligibility depends on your 2027 earned income, adjusted gross income (AGI), investment income limit, filing status, and qualifying children (though workers without children can also qualify within lower income bounds).',
       whereDoesItGo:
         'Claimed on Form 1040, Line 27 (and Schedule EIC if claiming qualifying children).',
     },
@@ -804,7 +804,7 @@ export const W2_BENEFITS_AND_STATE_FIELDS: Record<string, DocumentFieldDefinitio
     sources: [
       {
         authority: 'Internal Revenue Service (IRS)',
-        title: '2025 Form W-2 Copy B — Notice to Employee',
+        title: '2027 Form W-2 Copy B — Notice to Employee',
         url: IRS_W2_URL,
       },
     ],

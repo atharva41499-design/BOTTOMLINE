@@ -200,7 +200,7 @@ export function TaxAssistantDrawer({
               {isLoading && (
                 <div className="flex items-start">
                   <div className="border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs text-slate-500">
-                    Thinking through 2025 IRS rules...
+                    Thinking through 2027 IRS rules...
                   </div>
                 </div>
               )}
@@ -250,7 +250,7 @@ export function TaxAssistantDrawer({
                 </button>
               </div>
               <p className="mt-2 text-[10.5px] text-slate-500">
-                Educational guidance based on 2025 IRS publications, not personalized tax advice.
+                Educational guidance based on 2027 IRS publications, not personalized tax advice.
               </p>
             </form>
           </motion.aside>

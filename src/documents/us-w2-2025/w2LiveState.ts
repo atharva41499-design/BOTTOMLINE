@@ -1,3 +1,10 @@
+import {
+  ELECTIVE_DEFERRAL_LIMIT_2027,
+  runPub15TSimulation,
+  SOCIAL_SECURITY_MAX_TAX_2027,
+  SOCIAL_SECURITY_WAGE_BASE_2027,
+} from '../../simulation/pub15t2027';
+
 export interface W2Box12Slot {
   code: string;
   amount: string;
@@ -59,19 +66,22 @@ export const US_STATE_CODES = [
   'SD', 'TN', 'TX', 'UT', 'VT', 'VA', 'WA', 'WV', 'WI', 'WY', 'PR',
 ];
 
+const NO_INCOME_TAX_STATES = new Set(['AK', 'FL', 'NV', 'NH', 'SD', 'TN', 'TX', 'WA', 'WY']);
+
+// Sample synced cleanly with 2027 IRS Pub 15-T Single Biweekly ($96k gross, $3k Sec. 125, $7.2k 401k -> $9,765.60 fed tax)
 export const SAMPLE_W2_VALUES: W2EditableValues = {
   grossAnnualPay: '96000.00',
   preTaxHealthHsaAnnual: '3000.00',
   boxA: 'XXX-XX-4821',
   boxB: '47-2819405',
   boxC: 'HARBORLINE DESIGN SYSTEMS INC.\n245 HUDSON STREET, FLOOR 6\nNEW YORK, NY 10013',
-  boxD: 'HDS-2025-0842',
+  boxD: 'HDS-2027-0842',
   boxEFirst: 'MAYA L.',
   boxELast: 'CHEN',
   boxESuff: '',
   boxF: '318 PACIFIC STREET, APT 3B\nBROOKLYN, NY 11201',
   box1: '85800.00',
-  box2: '10420.00',
+  box2: '9765.60',
   box3: '93000.00',
   box4: '5766.00',
   box5: '93000.00',
@@ -192,8 +202,34 @@ export function hasAnyRetirementCode(v: W2EditableValues): boolean {
   );
 }
 
+export interface W2DependencyUpdateResult {
+  values: W2EditableValues;
+  autoUpdatedFieldIds: string[];
+}
+
+function estimateBox2Withholding2027(box1Taxable: number): number {
+  if (box1Taxable <= 0) return 0;
+  const sim = runPub15TSimulation({
+    grossAnnualSalary: box1Taxable,
+    payFrequency: 'biweekly',
+    preTaxRetirementAnnual: 0,
+    preTaxBenefitsAnnual: 0,
+    filingStatus: 'single',
+    step2Checkbox: false,
+    qualifyingChildrenUnder17: 0,
+    otherDependents: 0,
+    otherCreditsAnnual: 0,
+    step4aOtherIncomeAnnual: 0,
+    step4bDeductionsAnnual: 0,
+    step4cExtraWithholdingPerPay: 0,
+  });
+  return sim.federalWithholdingAnnual;
+}
+
 /**
- * Recomputes dependent W-2 fields cleanly while honoring fields the user manually typed.
+ * Dynamically propagates changes across dependent W-2 boxes under 2027 IRS rules,
+ * while honoring any downstream boxes the user has explicitly overridden, and reports
+ * which field IDs automatically recalculated so the UI can animate them.
  */
 export function applyW2DependencyUpdate(
   prev: W2EditableValues,
@@ -201,9 +237,9 @@ export function applyW2DependencyUpdate(
   nextDraft: W2EditableValues,
   autoCalc: boolean,
   manualOverrides: Set<string>
-): W2EditableValues {
+): W2DependencyUpdateResult {
   if (!autoCalc) {
-    return nextDraft;
+    return {values: nextDraft, autoUpdatedFieldIds: []};
   }
 
   const out: W2EditableValues = {
@@ -216,55 +252,101 @@ export function applyW2DependencyUpdate(
   const tips = parseAmount(out.box7);
   const gross = parseAmount(out.grossAnnualPay);
   const preTaxBenefits = parseAmount(out.preTaxHealthHsaAnnual);
+  const ssCap = SOCIAL_SECURITY_WAGE_BASE_2027;
 
   const grossOrBenefitsChanged =
     changedKey === 'grossAnnualPay' ||
     changedKey === 'preTaxHealthHsaAnnual' ||
     changedKey.startsWith('box12');
 
-  // If gross pay is entered and user changed gross, pre-tax benefits, or Box 12 retirement code
-  if (grossOrBenefitsChanged && gross > 0) {
-    const ficaTotal = Math.max(0, gross - preTaxBenefits);
-    const ssCapRemaining = Math.max(0, 176100 - tips);
+  // 1) Upstream Gross / Benefits / Box 12 changes cascade through Box 5, Box 3, and Box 1
+  if (grossOrBenefitsChanged) {
+    if (gross > 0) {
+      const ficaTotal = Math.max(0, gross - preTaxBenefits);
+      const ssCapRemaining = Math.max(0, ssCap - tips);
 
-    if (!manualOverrides.has('box5')) {
-      out.box5 = formatMoneyRaw(ficaTotal);
+      if (!manualOverrides.has('box5')) {
+        out.box5 = formatMoneyRaw(ficaTotal);
+      }
+      if (!manualOverrides.has('box3')) {
+        out.box3 = formatMoneyRaw(Math.min(ssCapRemaining, Math.max(0, ficaTotal - tips)));
+      }
+      if (!manualOverrides.has('box1')) {
+        out.box1 = formatMoneyRaw(Math.max(0, ficaTotal - retirementDeferrals));
+      }
+    } else if (changedKey.startsWith('box12')) {
+      // Even without Gross Pay filled, changing Box 12 401(k) updates Box 1 from Box 5 (or Box 3)
+      const baseFica = parseAmount(out.box5) || parseAmount(out.box3) + tips;
+      if (baseFica > 0 && !manualOverrides.has('box1')) {
+        out.box1 = formatMoneyRaw(Math.max(0, baseFica - retirementDeferrals));
+      }
     }
-    if (!manualOverrides.has('box3')) {
-      out.box3 = formatMoneyRaw(Math.min(ssCapRemaining, Math.max(0, ficaTotal - tips)));
-    }
-    if (!manualOverrides.has('box1')) {
-      out.box1 = formatMoneyRaw(Math.max(0, ficaTotal - retirementDeferrals));
-    }
-  } else if (changedKey === 'box1' && !manualOverrides.has('box3') && !manualOverrides.has('box5')) {
-    // If user directly changes Box 1 (without using Gross Pay helper), keep Box 3/5 aligned + retirement deferrals
+  } else if (changedKey === 'box1') {
     const b1 = parseAmount(out.box1);
     const impliedFica = b1 + retirementDeferrals;
-    if (b1 > 0 || retirementDeferrals > 0) {
-      out.box5 = formatMoneyRaw(impliedFica);
-      out.box3 = formatMoneyRaw(Math.min(Math.max(0, 176100 - tips), Math.max(0, impliedFica - tips)));
+    if (!manualOverrides.has('box5')) {
+      out.box5 = b1 > 0 || retirementDeferrals > 0 ? formatMoneyRaw(impliedFica) : '';
     }
-  } else if (changedKey === 'box3' && !manualOverrides.has('box5') && gross === 0) {
-    out.box5 = out.box3;
+    if (!manualOverrides.has('box3')) {
+      out.box3 =
+        b1 > 0 || retirementDeferrals > 0
+          ? formatMoneyRaw(Math.min(Math.max(0, ssCap - tips), Math.max(0, impliedFica - tips)))
+          : '';
+    }
+  } else if (changedKey === 'box3' || changedKey === 'box7') {
+    const b3 = parseAmount(out.box3);
+    const impliedMedicare = b3 + tips;
+    if (!manualOverrides.has('box5') && b3 < ssCap) {
+      out.box5 = impliedMedicare > 0 ? formatMoneyRaw(impliedMedicare) : '';
+    }
+    if (!manualOverrides.has('box1') && gross === 0 && b3 < ssCap) {
+      out.box1 =
+        impliedMedicare > 0 ? formatMoneyRaw(Math.max(0, impliedMedicare - retirementDeferrals)) : '';
+    }
+  } else if (changedKey === 'box5') {
+    const b5 = parseAmount(out.box5);
+    if (!manualOverrides.has('box3')) {
+      out.box3 = b5 > 0 ? formatMoneyRaw(Math.min(Math.max(0, ssCap - tips), Math.max(0, b5 - tips))) : '';
+    }
+    if (!manualOverrides.has('box1') && gross === 0) {
+      out.box1 = b5 > 0 ? formatMoneyRaw(Math.max(0, b5 - retirementDeferrals)) : '';
+    }
   }
 
-  // Recompute Box 4 (6.2% Social Security tax withheld, capped at $176,100 combined Box 3 + Box 7 in 2025)
+  // 2) Recompute Box 2 (2027 Pub 15-T Single standard estimate) if not manually overridden
+  if (
+    !manualOverrides.has('box2') &&
+    changedKey !== 'box2' &&
+    (changedKey === 'box1' ||
+      changedKey === 'box5' ||
+      changedKey === 'box3' ||
+      grossOrBenefitsChanged)
+  ) {
+    const b1 = parseAmount(out.box1);
+    out.box2 = b1 > 0 ? formatMoneyRaw(estimateBox2Withholding2027(b1)) : '';
+  }
+
+  // 3) Recompute Box 4 (6.2% Social Security tax, capped at $192,300 -> $11,922.60 in 2027)
   if (
     !manualOverrides.has('box4') &&
+    changedKey !== 'box4' &&
     (changedKey === 'box3' ||
+      changedKey === 'box5' ||
       changedKey === 'box7' ||
       changedKey === 'box1' ||
       grossOrBenefitsChanged)
   ) {
-    const ssWagesPlusTips = Math.min(176100, parseAmount(out.box3) + parseAmount(out.box7));
+    const ssWagesPlusTips = Math.min(ssCap, parseAmount(out.box3) + parseAmount(out.box7));
     out.box4 = ssWagesPlusTips > 0 ? formatMoneyRaw(ssWagesPlusTips * 0.062) : '';
   }
 
-  // Recompute Box 6 (1.45% Medicare + 0.9% Additional Medicare over $200,000)
+  // 4) Recompute Box 6 (1.45% Medicare + 0.9% Additional Medicare over $200,000)
   if (
     !manualOverrides.has('box6') &&
+    changedKey !== 'box6' &&
     (changedKey === 'box5' ||
       changedKey === 'box3' ||
+      changedKey === 'box7' ||
       changedKey === 'box1' ||
       grossOrBenefitsChanged)
   ) {
@@ -277,29 +359,76 @@ export function applyW2DependencyUpdate(
     }
   }
 
-  // Auto-sync Box 13 Retirement Plan checkbox if a Box 12 retirement code is present
+  // 5) Auto-sync Box 13 Retirement Plan checkbox
   if (changedKey.startsWith('box12') && !manualOverrides.has('box13Retirement')) {
     out.box13Retirement = hasAnyRetirementCode(out);
   }
 
-  // Keep State Row 1 Box 16 aligned with Box 1 when state is populated and Box 16 wasn't manually overridden
-  if (
-    (changedKey === 'box1' || grossOrBenefitsChanged || changedKey === 'stateRow1.state') &&
+  // 6) Sync State Row 1 Box 16 and Local Box 18
+  if (changedKey === 'stateRow1.state' && NO_INCOME_TAX_STATES.has(out.stateRow1.state)) {
+    if (!manualOverrides.has('stateRow1.stateWages')) {
+      out.stateRow1.stateWages = '';
+    }
+    if (!manualOverrides.has('stateRow1.stateTax')) {
+      out.stateRow1.stateTax = '';
+    }
+  } else if (
+    (changedKey === 'box1' ||
+      changedKey === 'box5' ||
+      changedKey === 'box3' ||
+      grossOrBenefitsChanged ||
+      changedKey === 'stateRow1.state') &&
     out.stateRow1.state &&
+    !NO_INCOME_TAX_STATES.has(out.stateRow1.state) &&
     !manualOverrides.has('stateRow1.stateWages')
   ) {
     out.stateRow1.stateWages = out.box1;
   }
+
   if (
-    (changedKey === 'box1' || grossOrBenefitsChanged || changedKey === 'stateRow1.locality') &&
+    (changedKey === 'box1' ||
+      changedKey === 'box5' ||
+      changedKey === 'box3' ||
+      grossOrBenefitsChanged ||
+      changedKey === 'stateRow1.locality') &&
     out.stateRow1.locality &&
     !manualOverrides.has('stateRow1.localWages')
   ) {
     out.stateRow1.localWages = out.box1;
   }
 
+  // Track which visible W-2 box IDs auto-changed as a consequence of this edit
+  const autoUpdatedFieldIds: string[] = [];
+  if (out.box1 !== nextDraft.box1 && changedKey !== 'box1') autoUpdatedFieldIds.push('w2-box-1');
+  if (out.box2 !== nextDraft.box2 && changedKey !== 'box2') autoUpdatedFieldIds.push('w2-box-2');
+  if (out.box3 !== nextDraft.box3 && changedKey !== 'box3') autoUpdatedFieldIds.push('w2-box-3');
+  if (out.box4 !== nextDraft.box4 && changedKey !== 'box4') autoUpdatedFieldIds.push('w2-box-4');
+  if (out.box5 !== nextDraft.box5 && changedKey !== 'box5') autoUpdatedFieldIds.push('w2-box-5');
+  if (out.box6 !== nextDraft.box6 && changedKey !== 'box6') autoUpdatedFieldIds.push('w2-box-6');
+  if (out.box13Retirement !== nextDraft.box13Retirement) {
+    autoUpdatedFieldIds.push('w2-box-13-retirement');
+  }
+  if (
+    out.stateRow1.stateWages !== nextDraft.stateRow1.stateWages &&
+    changedKey !== 'stateRow1.stateWages'
+  ) {
+    autoUpdatedFieldIds.push('w2-box-16');
+  }
+  if (
+    out.stateRow1.stateTax !== nextDraft.stateRow1.stateTax &&
+    changedKey !== 'stateRow1.stateTax'
+  ) {
+    autoUpdatedFieldIds.push('w2-box-17');
+  }
+  if (
+    out.stateRow1.localWages !== nextDraft.stateRow1.localWages &&
+    changedKey !== 'stateRow1.localWages'
+  ) {
+    autoUpdatedFieldIds.push('w2-box-18');
+  }
+
   void prev;
-  return out;
+  return {values: out, autoUpdatedFieldIds};
 }
 
 export interface W2LiveAnalysis {
@@ -331,7 +460,7 @@ export function computeW2LiveAnalysis(v: W2EditableValues): W2LiveAnalysis {
   const box17 = parseAmount(v.stateRow1.stateTax) + parseAmount(v.stateRow2.stateTax);
   const box19 = parseAmount(v.stateRow1.localTax) + parseAmount(v.stateRow2.localTax);
 
-  const ssTaxable = Math.min(176100, box3 + box7);
+  const ssTaxable = Math.min(SOCIAL_SECURITY_WAGE_BASE_2027, box3 + box7);
   const expectedBox4 = Math.round(ssTaxable * 0.062 * 100) / 100;
   const expectedBox6 =
     Math.round((box5 * 0.0145 + Math.max(0, box5 - 200000) * 0.009) * 100) / 100;
@@ -346,14 +475,14 @@ export function computeW2LiveAnalysis(v: W2EditableValues): W2LiveAnalysis {
 
   const notes: string[] = [];
 
-  if (box3 > 0 && box1 > 0 && Math.abs(box3 - box1 - retirementDeferrals) <= 5) {
+  if (box3 > 0 && box1 > 0 && retirementDeferrals > 0 && Math.abs(box3 - box1 - retirementDeferrals) <= 5) {
     notes.push(
       `Your Social Security wages (Box 3: $${box3.toLocaleString()}) exceed Box 1 ($${box1.toLocaleString()}) by $${retirementDeferrals.toLocaleString()}, matching your Box 12 pre-tax retirement deferrals.`
     );
   }
   if (!box4MatchesFormula && box3 > 0) {
     notes.push(
-      `Notice: Box 4 ($${box4.toFixed(2)}) differs from 6.2% of Box 3 + Box 7 ($${expectedBox4.toFixed(2)}). Check whether you had exempt wages or an employer payroll discrepancy.`
+      `Notice: Box 4 ($${box4.toFixed(2)}) differs from 6.2% of Box 3 + Box 7 ($${expectedBox4.toFixed(2)}; 2027 max $${SOCIAL_SECURITY_MAX_TAX_2027.toLocaleString()}). Check whether you had exempt wages or a payroll discrepancy.`
     );
   }
   if (!box6MatchesFormula && box5 > 0) {
@@ -361,9 +490,14 @@ export function computeW2LiveAnalysis(v: W2EditableValues): W2LiveAnalysis {
       `Notice: Box 6 ($${box6.toFixed(2)}) differs from 1.45% of Box 5 (+ 0.9% above $200k = $${expectedBox6.toFixed(2)}).`
     );
   }
-  if (box5 >= 176100 && box3 === 176100) {
+  if (box5 >= SOCIAL_SECURITY_WAGE_BASE_2027 && box3 === SOCIAL_SECURITY_WAGE_BASE_2027) {
     notes.push(
-      `Your wages reached the 2025 Social Security wage cap ($176,100), so Box 3 stops at $176,100 while Box 5 Medicare wages continue uncapped.`
+      `Your wages reached the 2027 Social Security wage cap ($${SOCIAL_SECURITY_WAGE_BASE_2027.toLocaleString()}), so Box 3 stops at $${SOCIAL_SECURITY_WAGE_BASE_2027.toLocaleString()} while Box 5 Medicare wages continue uncapped.`
+    );
+  }
+  if (retirementDeferrals > ELECTIVE_DEFERRAL_LIMIT_2027) {
+    notes.push(
+      `Notice: Pre-tax retirement deferrals ($${retirementDeferrals.toLocaleString()}) exceed the standard 2027 under-50 limit ($${ELECTIVE_DEFERRAL_LIMIT_2027.toLocaleString()}). Catch-up limits apply if age 50+ ($34,000) or ages 60–63 ($37,250).`
     );
   }
 

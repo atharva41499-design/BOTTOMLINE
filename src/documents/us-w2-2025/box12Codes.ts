@@ -1,12 +1,17 @@
 export interface Box12CodeEntry {
   code: string;
   title: string;
-  taxTreatment: 'Pre-tax / Excluded' | 'Taxable Addition' | 'Informational Only' | 'Special / Uncollected';
+  taxTreatment:
+    | 'Pre-tax / Excluded'
+    | 'Taxable Addition'
+    | 'Informational Only'
+    | 'Deduction / Credit Tracking'
+    | 'Special / Uncollected';
   plainEnglish: string;
   whereItGoes: string;
 }
 
-export const IRS_2025_BOX_12_CODES: Box12CodeEntry[] = [
+export const IRS_2027_BOX_12_CODES: Box12CodeEntry[] = [
   {
     code: 'A',
     title: 'Uncollected social security or RRTA tax on tips',
@@ -37,7 +42,8 @@ export const IRS_2025_BOX_12_CODES: Box12CodeEntry[] = [
     taxTreatment: 'Pre-tax / Excluded',
     plainEnglish:
       'Money you chose to put into a traditional pre-tax 401(k) or SIMPLE 401(k) retirement plan. It lowered your Box 1 federal taxable wages, though it still counts toward Social Security (Box 3) and Medicare (Box 5).',
-    whereItGoes: 'Already excluded from Box 1; used to check the 2025 annual limit ($23,500, or higher with catch-up) and Saver’s Credit (Form 8880).',
+    whereItGoes:
+      'Already excluded from Box 1; checked against the 2027 annual limit ($25,500, or $34,000 age 50+ / $37,250 ages 60–63) and Saver’s Credit (Form 8880).',
   },
   {
     code: 'E',
@@ -45,7 +51,7 @@ export const IRS_2025_BOX_12_CODES: Box12CodeEntry[] = [
     taxTreatment: 'Pre-tax / Excluded',
     plainEnglish:
       'Pre-tax retirement contributions for employees of public schools, universities, or 501(c)(3) nonprofits.',
-    whereItGoes: 'Already excluded from Box 1; checked against annual deferral limits and Form 8880.',
+    whereItGoes: 'Already excluded from Box 1; checked against 2027 annual deferral limits ($25,500) and Form 8880.',
   },
   {
     code: 'F',
@@ -61,7 +67,7 @@ export const IRS_2025_BOX_12_CODES: Box12CodeEntry[] = [
     taxTreatment: 'Pre-tax / Excluded',
     plainEnglish:
       'Contributions (yours and your employer’s combined) to a deferred compensation plan typically offered by state/local governments and certain nonprofits.',
-    whereItGoes: 'Excluded from Box 1; checked against annual 457(b) limits.',
+    whereItGoes: 'Excluded from Box 1; checked against 2027 457(b) limits ($25,500 standard).',
   },
   {
     code: 'H',
@@ -157,7 +163,8 @@ export const IRS_2025_BOX_12_CODES: Box12CodeEntry[] = [
     taxTreatment: 'Taxable Addition',
     plainEnglish:
       'The taxable "spread" (market value minus exercise price) when you exercised nonqualified stock options. Already included in Boxes 1, 3, and 5.',
-    whereItGoes: 'Informational — already included in Boxes 1, 3, and 5; helps verify your cost basis on Form 8949 when you later sell shares.',
+    whereItGoes:
+      'Informational — already included in Boxes 1, 3, and 5; helps verify your cost basis on Form 8949 when you later sell shares.',
   },
   {
     code: 'W',
@@ -165,7 +172,7 @@ export const IRS_2025_BOX_12_CODES: Box12CodeEntry[] = [
     taxTreatment: 'Pre-tax / Excluded',
     plainEnglish:
       'Total money added to your Health Savings Account through your employer—combining both employer deposits and your own pre-tax Section 125 payroll deductions.',
-    whereItGoes: 'Form 8889 (Health Savings Accounts) to verify you stayed within the 2025 IRS HSA annual limit.',
+    whereItGoes: 'Form 8889 (Health Savings Accounts) to verify you stayed within the 2027 IRS HSA annual limit.',
   },
   {
     code: 'Y',
@@ -189,7 +196,7 @@ export const IRS_2025_BOX_12_CODES: Box12CodeEntry[] = [
     taxTreatment: 'Informational Only',
     plainEnglish:
       'After-tax Roth 401(k) contributions you made. Unlike Code D, these did NOT lower your Box 1 taxable wages.',
-    whereItGoes: 'Already included in Box 1, 3, and 5; counted toward your combined annual 401(k) limit.',
+    whereItGoes: 'Already included in Box 1, 3, and 5; counted toward your combined 2027 $25,500 401(k) limit.',
   },
   {
     code: 'BB',
@@ -197,7 +204,7 @@ export const IRS_2025_BOX_12_CODES: Box12CodeEntry[] = [
     taxTreatment: 'Informational Only',
     plainEnglish:
       'After-tax Roth 403(b) contributions deducted from your pay. Already included in Box 1 taxable wages.',
-    whereItGoes: 'Already included in Box 1, 3, and 5; counted toward your combined annual 403(b) limit.',
+    whereItGoes: 'Already included in Box 1, 3, and 5; counted toward your combined 2027 403(b) limit.',
   },
   {
     code: 'DD',
@@ -213,7 +220,7 @@ export const IRS_2025_BOX_12_CODES: Box12CodeEntry[] = [
     taxTreatment: 'Informational Only',
     plainEnglish:
       'After-tax Roth contributions made to a government 457(b) plan. Already included in Box 1.',
-    whereItGoes: 'Already included in Box 1; checked against annual 457(b) limits.',
+    whereItGoes: 'Already included in Box 1; checked against 2027 457(b) limits.',
   },
   {
     code: 'FF',
@@ -246,6 +253,30 @@ export const IRS_2025_BOX_12_CODES: Box12CodeEntry[] = [
     plainEnglish:
       'Certain home-care payments excluded from Box 1 under IRS Notice 2014-7, though they can sometimes count toward EITC.',
     whereItGoes: 'Informational; optional EITC / Child Tax Credit computation on Form 1040.',
+  },
+  {
+    code: 'TP',
+    title: 'Qualified tips eligible for federal tip deduction (OBBBA)',
+    taxTreatment: 'Deduction / Credit Tracking',
+    plainEnglish:
+      'Added under Public Law 119-21 (OBBBA) for 2026–2028 returns: tracks voluntary cash and charged tips you reported in a Treasury-listed tipped occupation (paired with Box 14b occupation code). Does NOT exempt tips from Social Security/Medicare tax.',
+    whereItGoes: 'Form 1040 Schedule 1-A (Above-the-line Qualified Tip Deduction); tips remain in Boxes 1, 3, 5, and 7.',
+  },
+  {
+    code: 'TT',
+    title: 'Qualified FLSA overtime compensation premium (OBBBA)',
+    taxTreatment: 'Deduction / Credit Tracking',
+    plainEnglish:
+      'Added under Public Law 119-21 (OBBBA): reports ONLY the premium half ("the extra 0.5x") of FLSA time-and-a-half overtime pay—not the regular hourly base—so you can claim the federal qualified overtime deduction.',
+    whereItGoes: 'Form 1040 Schedule 1-A (Above-the-line Qualified Overtime Deduction); still included in Boxes 1, 3, and 5.',
+  },
+  {
+    code: 'TA',
+    title: 'Employer Trump Account contributions (Section 128)',
+    taxTreatment: 'Pre-tax / Excluded',
+    plainEnglish:
+      'Added under OBBBA: reports qualifying tax-free employer contributions made to a Section 128 Trump Account for you or an eligible dependent.',
+    whereItGoes: 'Informational tracking against annual Section 128 contribution limits; excluded from Box 1.',
   },
 ];
 

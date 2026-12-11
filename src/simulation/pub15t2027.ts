@@ -36,29 +36,30 @@ export const PAY_FREQUENCIES: PayFrequencyOption[] = [
   {id: 'annually', label: 'Annually', periodsPerYear: 1, description: '1 paycheck / year'},
 ];
 
+// IRS Rev. Proc. 2026-35 (Tax Year 2027 Standard Deductions)
 export const FILING_STATUS_OPTIONS: Array<{
   id: FilingStatus;
   label: string;
   w4Label: string;
-  standardDeduction2025: number;
+  standardDeduction2027: number;
 }> = [
   {
     id: 'single',
     label: 'Single / MFS',
     w4Label: 'Single or Married filing separately',
-    standardDeduction2025: 15000,
+    standardDeduction2027: 16600,
   },
   {
     id: 'married_joint',
     label: 'Married Filing Jointly',
     w4Label: 'Married filing jointly or Qualifying surviving spouse',
-    standardDeduction2025: 30000,
+    standardDeduction2027: 33200,
   },
   {
     id: 'head_of_household',
     label: 'Head of Household',
     w4Label: 'Head of household',
-    standardDeduction2025: 22500,
+    standardDeduction2027: 24925,
   },
 ];
 
@@ -134,59 +135,62 @@ export interface Pub15TSimulationResult {
   diagnosticBullets: string[];
 }
 
-// 2025 IRS statutory marginal brackets (Rev. Proc. 2024-40)
-const STATUTORY_BRACKETS_2025: Record<
+// 2027 IRS statutory marginal brackets (Rev. Proc. 2026-35)
+export const STATUTORY_BRACKETS_2027: Record<
   FilingStatus,
   Array<{rate: number; start: number}>
 > = {
   single: [
     {rate: 0.1, start: 0},
-    {rate: 0.12, start: 11925},
-    {rate: 0.22, start: 48475},
-    {rate: 0.24, start: 103350},
-    {rate: 0.32, start: 197300},
-    {rate: 0.35, start: 250525},
-    {rate: 0.37, start: 626350},
+    {rate: 0.12, start: 12800},
+    {rate: 0.22, start: 52025},
+    {rate: 0.24, start: 109125},
+    {rate: 0.32, start: 208325},
+    {rate: 0.35, start: 264550},
+    {rate: 0.37, start: 661375},
   ],
   married_joint: [
     {rate: 0.1, start: 0},
-    {rate: 0.12, start: 23850},
-    {rate: 0.22, start: 96950},
-    {rate: 0.24, start: 206700},
-    {rate: 0.32, start: 394600},
-    {rate: 0.35, start: 501050},
-    {rate: 0.37, start: 751600},
+    {rate: 0.12, start: 25600},
+    {rate: 0.22, start: 104050},
+    {rate: 0.24, start: 218250},
+    {rate: 0.32, start: 416650},
+    {rate: 0.35, start: 529100},
+    {rate: 0.37, start: 793650},
   ],
   head_of_household: [
     {rate: 0.1, start: 0},
-    {rate: 0.12, start: 17000},
-    {rate: 0.22, start: 64850},
-    {rate: 0.24, start: 103350},
-    {rate: 0.32, start: 197300},
-    {rate: 0.35, start: 250500},
-    {rate: 0.37, start: 626350},
+    {rate: 0.12, start: 18250},
+    {rate: 0.22, start: 69650},
+    {rate: 0.24, start: 109100},
+    {rate: 0.32, start: 208300},
+    {rate: 0.35, start: 264550},
+    {rate: 0.37, start: 661350},
   ],
 };
 
-// IRS Pub 15-T (2025) Worksheet 1A line 1g amounts when Step 2(c) is NOT checked
-const LINE_1G_STANDARD_ADJUSTMENT_2025: Record<FilingStatus, number> = {
+// IRS Pub 15-T (2027) Worksheet 1A line 1g amounts when Step 2(c) is NOT checked
+export const LINE_1G_STANDARD_ADJUSTMENT_2027: Record<FilingStatus, number> = {
   single: 8600,
   head_of_household: 8600,
   married_joint: 12900,
 };
 
-export const SOCIAL_SECURITY_WAGE_BASE_2025 = 176100;
+export const SOCIAL_SECURITY_WAGE_BASE_2027 = 192300;
+export const SOCIAL_SECURITY_MAX_TAX_2027 = 11922.6;
+export const ELECTIVE_DEFERRAL_LIMIT_2027 = 25500;
+export const CHILD_TAX_CREDIT_2027 = 2200;
 
-export function getPub15TSchedule2025(
+export function getPub15TSchedule2027(
   filingStatus: FilingStatus,
   step2Checkbox: boolean
 ): RateBracketRow[] {
   const statusInfo = FILING_STATUS_OPTIONS.find((s) => s.id === filingStatus)!;
-  const statutory = STATUTORY_BRACKETS_2025[filingStatus];
+  const statutory = STATUTORY_BRACKETS_2027[filingStatus];
 
   const zeroBase = step2Checkbox
-    ? statusInfo.standardDeduction2025 / 2
-    : statusInfo.standardDeduction2025 - LINE_1G_STANDARD_ADJUSTMENT_2025[filingStatus];
+    ? statusInfo.standardDeduction2027 / 2
+    : statusInfo.standardDeduction2027 - LINE_1G_STANDARD_ADJUSTMENT_2027[filingStatus];
 
   const divisor = step2Checkbox ? 2 : 1;
 
@@ -288,7 +292,7 @@ export function runPub15TSimulation(input: Pub15TSimulationInput): Pub15TSimulat
   const preTaxPerPay = (preTaxBenefits + preTaxRetirement) / periods;
   const ficaWagesPerPay = ficaWagesAnnual / periods;
 
-  // Worksheet 1A Step 1
+  // Worksheet 1A Step 1 (2027 Pub 15-T)
   const line1a = federalTaxableWagesAnnual / periods;
   const line1b = periods;
   const line1c = line1a * line1b;
@@ -297,21 +301,21 @@ export function runPub15TSimulation(input: Pub15TSimulationInput): Pub15TSimulat
   const line1f = Math.max(0, input.step4bDeductionsAnnual);
   const line1g = input.step2Checkbox
     ? 0
-    : LINE_1G_STANDARD_ADJUSTMENT_2025[input.filingStatus];
+    : LINE_1G_STANDARD_ADJUSTMENT_2027[input.filingStatus];
   const line1h = line1f + line1g;
   const line1i = Math.max(0, line1e - line1h);
 
   // Worksheet 1A Step 2
-  const scheduleTable = getPub15TSchedule2025(input.filingStatus, input.step2Checkbox);
+  const scheduleTable = getPub15TSchedule2027(input.filingStatus, input.step2Checkbox);
   const {annualTax: line2c, topRate, slices} = evaluateTentativeAnnualTax(
     line1i,
     scheduleTable
   );
 
-  // Worksheet 1A Step 3
+  // Worksheet 1A Step 3 (2027 Form W-4 Step 3: $2,200/child under 17 + $500/other dependent)
   const line3a = line2c / periods;
   const step3Total =
-    Math.max(0, input.qualifyingChildrenUnder17) * 2000 +
+    Math.max(0, input.qualifyingChildrenUnder17) * CHILD_TAX_CREDIT_2027 +
     Math.max(0, input.otherDependents) * 500 +
     Math.max(0, input.otherCreditsAnnual);
   const line3b = step3Total;
@@ -323,9 +327,9 @@ export function runPub15TSimulation(input: Pub15TSimulationInput): Pub15TSimulat
   const federalWithholdingPerPay = Math.round(line3f * 100) / 100;
   const federalWithholdingAnnual = federalWithholdingPerPay * periods;
 
-  // FICA Payroll Taxes (2025 rules, separate from Pub 15-T federal income tax)
+  // FICA Payroll Taxes (2027 OASDI cap $192,300)
   const socialSecurityAnnual =
-    Math.min(ficaWagesAnnual, SOCIAL_SECURITY_WAGE_BASE_2025) * 0.062;
+    Math.min(ficaWagesAnnual, SOCIAL_SECURITY_WAGE_BASE_2027) * 0.062;
   const medicareAnnual =
     ficaWagesAnnual * 0.0145 + Math.max(0, ficaWagesAnnual - 200000) * 0.009;
   const socialSecurityPerPay = socialSecurityAnnual / periods;
@@ -349,30 +353,30 @@ export function runPub15TSimulation(input: Pub15TSimulationInput): Pub15TSimulat
   diagnosticBullets.push(
     `Your ${freq.label.toLowerCase()} pay (${periods} checks/year) turns $${Math.round(
       line1a
-    ).toLocaleString()} of taxable pay per check into $${Math.round(line1c).toLocaleString()} annualized wages (Worksheet 1A, Line 1c).`
+    ).toLocaleString()} of taxable pay per check into $${Math.round(line1c).toLocaleString()} annualized wages (2027 Worksheet 1A, Line 1c).`
   );
 
   if (input.step2Checkbox) {
     diagnosticBullets.push(
-      `Because W-4 Step 2(c) is checked, Publication 15-T removes the Line 1g deduction ($0) and cuts every tax bracket width in half—withholding significantly more per paycheck so two jobs don't leave you owing tax in April.`
+      `Because W-4 Step 2(c) is checked, 2027 Publication 15-T removes the Line 1g deduction ($0) and cuts every tax bracket width in half—withholding significantly more per paycheck so two jobs don't leave you owing tax in April.`
     );
   } else {
     diagnosticBullets.push(
-      `With Step 2(c) unchecked, Publication 15-T shields the full $${statusObj.standardDeduction2025.toLocaleString()} 2025 standard deduction for ${statusObj.label} ($${line1g.toLocaleString()} on Line 1g + $${(
-        statusObj.standardDeduction2025 - line1g
+      `With Step 2(c) unchecked, 2027 Publication 15-T shields the full $${statusObj.standardDeduction2027.toLocaleString()} 2027 standard deduction for ${statusObj.label} ($${line1g.toLocaleString()} on Line 1g + $${(
+        statusObj.standardDeduction2027 - line1g
       ).toLocaleString()} in the 0% schedule tier) before applying 10%, 12%, 22%+ brackets.`
     );
   }
 
   if (preTaxBenefits + preTaxRetirement > 0) {
     diagnosticBullets.push(
-      `Your $${(preTaxBenefits + preTaxRetirement).toLocaleString()} in annual pre-tax deductions lowers your taxable pay before Pub 15-T brackets run.`
+      `Your $${(preTaxBenefits + preTaxRetirement).toLocaleString()} in annual pre-tax deductions lowers your taxable pay before 2027 Pub 15-T brackets run.`
     );
   }
 
   if (line3b > 0) {
     diagnosticBullets.push(
-      `W-4 Step 3 dependent and other credits ($${line3b.toLocaleString()}/year) reduce your federal tax withheld by $${line3c.toFixed(
+      `2027 Form W-4 Step 3 dependent and other credits ($${line3b.toLocaleString()}/year) reduce your federal tax withheld by $${line3c.toFixed(
         2
       )} on every paycheck.`
     );

@@ -26,7 +26,7 @@ export type SpotlightSectionId =
 
 export type W2InteractionMode = 'explore' | 'edit';
 
-const STORAGE_KEY = 'bottomline_w2_2025_v1';
+const STORAGE_KEY = 'bottomline_w2_2027_v1';
 
 interface DocumentEngineContextValue {
   document: DocumentDefinition;
@@ -40,6 +40,8 @@ interface DocumentEngineContextValue {
   isUsingSample: boolean;
   w2Values: W2EditableValues;
   liveAnalysis: W2LiveAnalysis;
+  recentlyUpdatedIds: Set<string>;
+  overrideCount: number;
   isGuidedTour: boolean;
   selectField: (fieldId: string | null) => void;
   setHoveredField: (fieldId: string | null) => void;
@@ -53,6 +55,7 @@ interface DocumentEngineContextValue {
     updater: (prev: W2EditableValues) => W2EditableValues,
     markManualOverride?: string
   ) => void;
+  clearManualOverrides: () => void;
   loadSampleW2: () => void;
   clearBlankW2: () => void;
   startGuidedTour: () => void;
@@ -107,9 +110,12 @@ export function DocumentEngineProvider({
   const [w2Values, setW2Values] = useState<W2EditableValues>(loadInitialW2Values);
   const [isGuidedTour, setIsGuidedTour] = useState<boolean>(false);
   const [exploredFieldIds, setExploredFieldIds] = useState<Set<string>>(() => new Set());
+  const [recentlyUpdatedIds, setRecentlyUpdatedIds] = useState<Set<string>>(() => new Set());
+  const [overrideCount, setOverrideCount] = useState<number>(0);
 
   const manualOverridesRef = useRef<Set<string>>(new Set());
   const elementMapRef = useRef<Map<string, HTMLElement>>(new Map());
+  const pulseTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     try {
@@ -118,6 +124,26 @@ export function DocumentEngineProvider({
       // Ignore storage quota issues
     }
   }, [w2Values]);
+
+  useEffect(() => {
+    return () => {
+      if (pulseTimerRef.current !== null) {
+        window.clearTimeout(pulseTimerRef.current);
+      }
+    };
+  }, []);
+
+  const triggerAutoPulse = useCallback((ids: string[]) => {
+    if (ids.length === 0) return;
+    if (pulseTimerRef.current !== null) {
+      window.clearTimeout(pulseTimerRef.current);
+    }
+    setRecentlyUpdatedIds(new Set(ids));
+    pulseTimerRef.current = window.setTimeout(() => {
+      setRecentlyUpdatedIds(new Set());
+      pulseTimerRef.current = null;
+    }, 1150);
+  }, []);
 
   const isUsingSample = useMemo(
     () => JSON.stringify(w2Values) === JSON.stringify(SAMPLE_W2_VALUES),
@@ -134,28 +160,56 @@ export function DocumentEngineProvider({
     ) => {
       if (markManualOverride) {
         manualOverridesRef.current.add(markManualOverride);
+        setOverrideCount(manualOverridesRef.current.size);
       }
       setW2Values((prev) => {
         const draft = updater(prev);
-        return applyW2DependencyUpdate(
+        const {values, autoUpdatedFieldIds} = applyW2DependencyUpdate(
           prev,
           changedKey,
           draft,
           autoCalcEnabled,
           manualOverridesRef.current
         );
+        if (autoUpdatedFieldIds.length > 0) {
+          queueMicrotask(() => triggerAutoPulse(autoUpdatedFieldIds));
+        }
+        return values;
       });
     },
-    [autoCalcEnabled]
+    [autoCalcEnabled, triggerAutoPulse]
   );
+
+  const clearManualOverrides = useCallback(() => {
+    manualOverridesRef.current.clear();
+    setOverrideCount(0);
+    setW2Values((prev) => {
+      const driverKey = prev.grossAnnualPay.trim() ? 'grossAnnualPay' : 'box1';
+      const {values, autoUpdatedFieldIds} = applyW2DependencyUpdate(
+        prev,
+        driverKey,
+        prev,
+        true,
+        manualOverridesRef.current
+      );
+      if (autoUpdatedFieldIds.length > 0) {
+        queueMicrotask(() => triggerAutoPulse(autoUpdatedFieldIds));
+      }
+      return values;
+    });
+  }, [triggerAutoPulse]);
 
   const loadSampleW2 = useCallback(() => {
     manualOverridesRef.current.clear();
+    setOverrideCount(0);
+    setRecentlyUpdatedIds(new Set());
     setW2Values(SAMPLE_W2_VALUES);
   }, []);
 
   const clearBlankW2 = useCallback(() => {
     manualOverridesRef.current.clear();
+    setOverrideCount(0);
+    setRecentlyUpdatedIds(new Set());
     setW2Values(BLANK_W2_VALUES);
   }, []);
 
@@ -358,6 +412,8 @@ export function DocumentEngineProvider({
     isUsingSample,
     w2Values,
     liveAnalysis,
+    recentlyUpdatedIds,
+    overrideCount,
     isGuidedTour,
     selectField,
     setHoveredField: setHoveredFieldId,
@@ -367,6 +423,7 @@ export function DocumentEngineProvider({
     setInteractionMode,
     setAutoCalcEnabled,
     updateW2Field,
+    clearManualOverrides,
     loadSampleW2,
     clearBlankW2,
     startGuidedTour,

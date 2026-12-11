@@ -10,7 +10,7 @@ import {
   Search,
   X,
 } from 'lucide-react';
-import {IRS_2025_BOX_12_CODES, W2_COPY_DESIGNATIONS} from '../../documents/us-w2-2025/box12Codes';
+import {IRS_2027_BOX_12_CODES, W2_COPY_DESIGNATIONS} from '../../documents/us-w2-2025/box12Codes';
 import {useDocumentEngine} from './DocumentEngineContext';
 
 type DialogTab = 'overview' | 'filing' | 'connected' | 'reference';
@@ -106,8 +106,8 @@ export function AnchoredExplanationDialog({
 
   const filteredBox12 = useMemo(() => {
     const q = box12Query.trim().toLowerCase();
-    if (!q) return IRS_2025_BOX_12_CODES;
-    return IRS_2025_BOX_12_CODES.filter(
+    if (!q) return IRS_2027_BOX_12_CODES;
+    return IRS_2027_BOX_12_CODES.filter(
       (entry) =>
         entry.code.toLowerCase().includes(q) ||
         entry.title.toLowerCase().includes(q) ||
@@ -118,12 +118,12 @@ export function AnchoredExplanationDialog({
   const activeBox12Entry = useMemo(() => {
     const defaultFromField =
       field?.secondaryValue &&
-      IRS_2025_BOX_12_CODES.some((c) => c.code === field.secondaryValue)
+      IRS_2027_BOX_12_CODES.some((c) => c.code === field.secondaryValue)
         ? field.secondaryValue
         : selectedBox12Code;
     return (
-      IRS_2025_BOX_12_CODES.find((c) => c.code === defaultFromField) ??
-      IRS_2025_BOX_12_CODES[0]
+      IRS_2027_BOX_12_CODES.find((c) => c.code === defaultFromField) ??
+      IRS_2027_BOX_12_CODES[0]
     );
   }, [field?.secondaryValue, selectedBox12Code]);
 
@@ -264,7 +264,9 @@ export function AnchoredExplanationDialog({
                     {field.code ?? 'Field'}
                   </span>
                   <span aria-hidden="true">·</span>
-                  <span>{document.shortCode} (2025)</span>
+                  <span>
+                    {document.shortCode} ({document.taxYear})
+                  </span>
                   {isGuidedTour && tourIndex >= 0 && (
                     <>
                       <span aria-hidden="true">·</span>
@@ -486,7 +488,7 @@ export function AnchoredExplanationDialog({
                     type="text"
                     value={box12Query}
                     onChange={(e) => setBox12Query(e.target.value)}
-                    placeholder="Filter Box 12 code (D, W, DD, AA, V...)"
+                    placeholder="Filter Box 12 code (D, W, DD, TP, TT...)"
                     aria-label="Filter Box 12 codes"
                     className="w-full border border-slate-300 bg-white py-1.5 pl-8 pr-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-blue-700 focus:outline-none"
                   />

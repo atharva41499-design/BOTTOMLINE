@@ -90,7 +90,7 @@ export function WageBridgePanel({onClose}: {onClose: () => void}) {
         <div>
           <p className="font-semibold text-slate-900">2. Taxes Withheld (Boxes 2, 4, 6, 17, 19)</p>
           <p className="mt-0.5 leading-relaxed text-slate-600">
-            Paycheck pre-payments already sent to tax agencies during 2025 on your behalf.
+            Paycheck pre-payments already sent to tax agencies during 2027 on your behalf.
           </p>
         </div>
         <div>

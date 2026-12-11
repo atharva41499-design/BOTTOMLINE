@@ -2,15 +2,15 @@ import type {DocumentDefinition, PlannedDocumentEntry} from './types';
 
 export const DOCUMENT_CATALOG: PlannedDocumentEntry[] = [
   {
-    id: 'us-irs-w2-2025',
+    id: 'us-irs-w2-2027',
     countryCode: 'US',
     countryName: 'United States',
     category: 'tax',
     shortCode: 'Form W-2',
-    title: 'Wage and Tax Statement (Copy B)',
+    title: 'Wage and Tax Statement (Copy B · 2027)',
     status: 'active',
     summary:
-      'Annual statement issued by employers reporting wages, tips, pre-tax benefit codes, and federal, state, and local taxes withheld.',
+      'Annual statement issued by employers reporting 2027 wages, tips, pre-tax & OBBBA benefit codes, and federal, state, and local taxes withheld.',
   },
   {
     id: 'us-irs-1099-nec',

@@ -5,24 +5,24 @@ import {W2_IDENTITY_AND_META_FIELDS} from './fieldsIdentityAndMeta';
 import {W2_WAGES_AND_TAXES_FIELDS} from './fieldsWagesAndTaxes';
 
 export const US_W2_2025_DOCUMENT: DocumentDefinition = {
-  id: 'us-irs-w2-2025',
+  id: 'us-irs-w2-2027',
   countryCode: 'US',
   countryName: 'United States',
   category: 'tax',
   shortCode: 'Form W-2',
   title: 'Wage and Tax Statement (Copy B)',
-  taxYear: 2025,
-  version: 'Copy B (Rev. 2025)',
+  taxYear: 2027,
+  version: 'Copy B (Rev. 2027)',
   issuingAuthority: 'Department of the Treasury — Internal Revenue Service',
   officialUrl: 'https://www.irs.gov/forms-pubs/about-form-w-2',
   educationalDisclaimer:
-    'Educational guide based on official 2025 IRS Form W-2 instructions. Individual tax outcomes depend on filing status, other income, and deductions; this is not personalized tax advice.',
+    'Educational guide based on official 2027 IRS Form W-2, Pub. 15-T, and Rev. Proc. 2026-35 rules. Individual tax outcomes depend on filing status, other income, and deductions; this is not personalized tax advice.',
   sampleScenario: {
     taxpayerName: 'Maya L. Chen',
     employerName: 'Harborline Design Systems Inc.',
     location: 'New York, NY',
     grossSalaryNote: '$96,000.00 gross salary · Sec. 125 medical & HSA · Traditional 401(k)',
-    filingContext: 'Fictional 2025 full-year salaried employee example',
+    filingContext: 'Fictional 2027 full-year salaried employee example',
   },
   wageBridgeSteps: [
     {
@@ -52,7 +52,7 @@ export const US_W2_2025_DOCUMENT: DocumentDefinition = {
       label: 'Boxes 3 & 5 · Social Security & Medicare Wages',
       amount: '$93,000.00',
       fieldId: 'w2-box-3',
-      note: '401(k) contributions are NOT subtracted here. Social Security taxes 6.2% (up to $176,100 in 2025) and Medicare taxes 1.45% (uncapped).',
+      note: '401(k) contributions are NOT subtracted here. Social Security taxes 6.2% (up to $192,300 in 2027) and Medicare taxes 1.45% (uncapped).',
     },
     {
       id: '401k',
@@ -230,7 +230,7 @@ export const US_W2_2025_DOCUMENT: DocumentDefinition = {
       toId: 'w2-box-5',
       kind: 'matches',
       label: 'Same FICA base here',
-      description: 'Both match at $93,000 because wages are below the 2025 $176,100 cap.',
+      description: 'Both match at $93,000 because wages are below the 2027 $192,300 cap.',
     },
     {
       fromId: 'w2-box-1',

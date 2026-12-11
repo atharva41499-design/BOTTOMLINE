@@ -3,7 +3,7 @@ import {
   evaluateTentativeAnnualTax,
   type BracketSliceResult,
   type RateBracketRow,
-} from '../simulation/pub15t2025';
+} from '../simulation/pub15t2027';
 
 function fmtCurrency(n: number): string {
   return `$${n.toLocaleString('en-US', {
@@ -100,10 +100,10 @@ export function Pub15TGraph({
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
         <div>
           <h3 className="font-display text-sm font-semibold text-slate-950">
-            Publication 15-T Withholding Curve &amp; Tax Brackets
+            2027 Publication 15-T Withholding Curve &amp; Tax Brackets
           </h3>
           <p className="mt-0.5 text-xs text-slate-500">
-            Move across the chart to inspect how each marginal bracket bends your withholding.
+            Move across the chart to inspect how each 2027 marginal bracket bends your withholding.
           </p>
         </div>
 
@@ -312,7 +312,7 @@ export function Pub15TGraph({
       {/* Bracket-by-bracket breakdown of where the tax actually comes from */}
       <div className="mt-3 border-t border-slate-100 pt-3">
         <p className="text-xs font-semibold text-slate-800">
-          How your Adjusted Annual Wage ({fmtCurrency(adjustedAnnualWage)}) fills each 2025 bracket
+          How your Adjusted Annual Wage ({fmtCurrency(adjustedAnnualWage)}) fills each 2027 bracket
         </p>
         <div className="mt-2 grid grid-cols-2 gap-1.5 sm:grid-cols-4">
           {bracketSlices

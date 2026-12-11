@@ -5,7 +5,7 @@ export function W2NoticeBackRenderer() {
     <div
       className="paper-sheet mx-auto w-full max-w-[1040px] border border-slate-300 bg-white px-5 py-6 text-slate-900 sm:px-8 sm:py-7"
       role="region"
-      aria-label="Reverse side of 2025 Form W-2 Copy B: Notice to Employee"
+      aria-label="Reverse side of 2027 Form W-2 Copy B: Notice to Employee"
     >
       <div className="border-b-[1.5px] border-slate-900 pb-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -13,7 +13,7 @@ export function W2NoticeBackRenderer() {
             Notice to Employee
           </h2>
           <span className="font-mono text-xs text-slate-600">
-            Reverse of Form W-2 · Copy B (2025)
+            Reverse of Form W-2 · Copy B (2027)
           </span>
         </div>
         <p className="mt-1 text-xs leading-relaxed text-slate-600">
@@ -43,7 +43,7 @@ export function W2NoticeBackRenderer() {
             Earned Income Tax Credit (EITC)
           </h3>
           <p className="mt-1.5 text-xs leading-relaxed text-slate-700">
-            You may be eligible to claim the EITC for 2025 if your adjusted gross income is below
+            You may be eligible to claim the EITC for 2027 if your adjusted gross income is below
             the annual limit based on filing status and qualifying children. You and any qualifying
             children must have valid SSNs. See IRS.gov/EITC or Pub. 596.
           </p>

@@ -1,5 +1,6 @@
 import {useEffect, useRef, useState} from 'react';
 import {
+  BookOpen,
   Calculator,
   Check,
   ChevronDown,
@@ -26,10 +27,12 @@ export function W2OptionsDropdown({
   onSwitchSide,
   onOpenWageBridge,
   onOpenPub15T,
+  onOpenReference,
 }: {
   onSwitchSide: (side: 'front' | 'back') => void;
   onOpenWageBridge: () => void;
   onOpenPub15T: () => void;
+  onOpenReference: () => void;
 }) {
   const {
     document,
@@ -261,7 +264,20 @@ export function W2OptionsDropdown({
               className="flex w-full items-center gap-2 px-2 py-1.5 text-left text-xs font-medium hover:bg-slate-100 cursor-pointer"
             >
               <Calculator className="h-3.5 w-3.5 text-blue-700" />
-              Pub 15-T &amp; W-4 Simulator
+              2027 Pub 15-T &amp; W-4 Simulator
+            </button>
+
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                onOpenReference();
+                setOpen(false);
+              }}
+              className="flex w-full items-center gap-2 px-2 py-1.5 text-left text-xs font-medium hover:bg-slate-100 cursor-pointer"
+            >
+              <BookOpen className="h-3.5 w-3.5 text-slate-600" />
+              2027 Codes &amp; Tax Tables
             </button>
 
             <button

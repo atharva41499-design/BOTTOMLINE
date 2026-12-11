@@ -3,6 +3,7 @@ import {MessageSquare, RotateCcw} from 'lucide-react';
 import {useDocumentEngine} from './engine/DocumentEngineContext';
 import {parseAmount} from '../documents/us-w2-2025/w2LiveState';
 import {
+  CHILD_TAX_CREDIT_2027,
   FILING_STATUS_OPTIONS,
   PAY_FREQUENCIES,
   runPub15TSimulation,
@@ -10,7 +11,7 @@ import {
   type PayFrequencyId,
   type Pub15TSimulationInput,
   type Pub15TSimulationResult,
-} from '../simulation/pub15t2025';
+} from '../simulation/pub15t2027';
 import {Pub15TGraph} from './Pub15TGraph';
 
 const DEFAULT_INPUT: Pub15TSimulationInput = {
@@ -149,18 +150,18 @@ export function Pub15TSimulator({
       <div className="flex flex-col gap-3 border border-slate-200 bg-white p-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-            <span>IRS Publication 15-T (2025)</span>
+            <span>IRS Publication 15-T (2027)</span>
             <span aria-hidden="true">·</span>
             <span>Worksheet 1A Automated Payroll Method</span>
             <span aria-hidden="true">·</span>
-            <span>2025 Form W-4</span>
+            <span>2027 Form W-4</span>
           </div>
           <h2 className="mt-1 font-display text-xl font-bold text-slate-950">
-            Paycheck Federal Withholding Simulator
+            2027 Paycheck Federal Withholding Simulator
           </h2>
           <p className="mt-0.5 text-sm text-slate-600">
-            Enter your pay details and Form W-4 elections to see exactly how much federal income
-            tax is withheld each paycheck&mdash;and why.
+            Enter your pay details and 2027 Form W-4 elections to see exactly how much federal
+            income tax is withheld each paycheck&mdash;and why.
           </p>
         </div>
 
@@ -325,10 +326,10 @@ export function Pub15TSimulator({
                   Department of the Treasury · Internal Revenue Service
                 </p>
                 <h3 className="font-display text-base font-bold text-slate-950">
-                  Form W-4 (2025) &mdash; Employee&apos;s Withholding Certificate
+                  Form W-4 (2027) &mdash; Employee&apos;s Withholding Certificate
                 </h3>
               </div>
-              <span className="font-mono text-sm font-bold text-slate-900">2025</span>
+              <span className="font-mono text-sm font-bold text-slate-900">2027</span>
             </div>
 
             {/* Step 1(c) Filing Status */}
@@ -357,7 +358,7 @@ export function Pub15TSimulator({
                     <span>
                       <span className="font-semibold">{opt.w4Label}</span>
                       <span className="block text-[11px] text-slate-500">
-                        2025 Standard Deduction: ${opt.standardDeduction2025.toLocaleString()}
+                        2027 Standard Deduction: ${opt.standardDeduction2027.toLocaleString()}
                       </span>
                     </span>
                   </label>
@@ -406,7 +407,7 @@ export function Pub15TSimulator({
                     htmlFor="w4-children"
                     className="block text-[11px] font-semibold text-slate-700"
                   >
-                    Children &lt; 17 (&times; $2,000)
+                    Children &lt; 17 (&times; ${CHILD_TAX_CREDIT_2027.toLocaleString()})
                   </label>
                   <input
                     id="w4-children"
@@ -685,7 +686,7 @@ export function Pub15TSimulator({
               className="flex w-full items-center justify-between px-4 py-3 text-left text-xs font-semibold text-slate-900 hover:bg-slate-50 cursor-pointer"
             >
               <span>
-                IRS Publication 15-T (2025) &mdash; Worksheet 1A Step-by-Step Calculation
+                IRS Publication 15-T (2027) &mdash; Worksheet 1A Step-by-Step Calculation
               </span>
               <span className="font-mono text-slate-500">
                 {showWorksheet ? 'Hide' : 'Show'}
@@ -701,10 +702,10 @@ export function Pub15TSimulator({
                   ['1d', 'Form W-4 Step 4(a) other income', fmtMoney(result.worksheet.line1d_step4aOtherIncome)],
                   ['1e', 'Combined annual total (1c + 1d)', fmtMoney(result.worksheet.line1e_totalWithOtherIncome)],
                   ['1f', 'Form W-4 Step 4(b) extra deductions', fmtMoney(result.worksheet.line1f_step4bDeductions)],
-                  ['1g', 'Pub 15-T standard adjustment ($0 if Step 2(c) checked)', fmtMoney(result.worksheet.line1g_standardAdjustment)],
+                  ['1g', '2027 Pub 15-T standard adjustment ($0 if Step 2(c) checked)', fmtMoney(result.worksheet.line1g_standardAdjustment)],
                   ['1h', 'Total deduction adjustment (1f + 1g)', fmtMoney(result.worksheet.line1h_totalDeductionAdjustment)],
                   ['1i', 'Adjusted Annual Wage Amount (1e − 1h, min $0)', fmtMoney(result.worksheet.line1i_adjustedAnnualWage)],
-                  ['2c', 'Tentative annual withholding from 2025 Pub 15-T rate table', fmtMoney(result.worksheet.line2c_tentativeAnnualTax)],
+                  ['2c', 'Tentative annual withholding from 2027 Pub 15-T rate table', fmtMoney(result.worksheet.line2c_tentativeAnnualTax)],
                   ['3a', 'Tentative withholding per pay period (2c ÷ 1b)', fmtMoney(result.worksheet.line3a_tentativePeriodTax)],
                   ['3b–3c', 'Form W-4 Step 3 dependent & other credits per pay period', `-${fmtMoney(result.worksheet.line3c_periodCreditReduction)}`],
                   ['3e', 'Form W-4 Step 4(c) extra withholding per pay period', `+${fmtMoney(result.worksheet.line3e_step4cExtraPerPay)}`],

@@ -1,8 +1,8 @@
 import type {DocumentFieldDefinition} from '../../engine/types';
 
-const DOC_ID = 'us-irs-w2-2025';
-const YEAR = 2025;
-const VERSION = 'Copy B (Rev. 2025)';
+const DOC_ID = 'us-irs-w2-2027';
+const YEAR = 2027;
+const VERSION = 'Copy B (Rev. 2027)';
 
 const IRS_W2_URL = 'https://www.irs.gov/forms-pubs/about-form-w-2';
 const IRS_INST_URL = 'https://www.irs.gov/instructions/iw2w3';
@@ -36,7 +36,7 @@ export const W2_IDENTITY_AND_META_FIELDS: Record<string, DocumentFieldDefinition
     sources: [
       {
         authority: 'Internal Revenue Service (IRS)',
-        title: 'General Instructions for Forms W-2 and W-3 (2025) — Paperwork Reduction Act Notice',
+        title: 'General Instructions for Forms W-2 and W-3 (2027) — Paperwork Reduction Act Notice',
         url: IRS_INST_URL,
       },
     ],
@@ -70,7 +70,7 @@ export const W2_IDENTITY_AND_META_FIELDS: Record<string, DocumentFieldDefinition
     sources: [
       {
         authority: 'Internal Revenue Service (IRS)',
-        title: 'Form W-2 Copy B (2025)',
+        title: 'Form W-2 Copy B (2027)',
         url: IRS_W2_URL,
       },
     ],
@@ -82,25 +82,25 @@ export const W2_IDENTITY_AND_META_FIELDS: Record<string, DocumentFieldDefinition
     taxYear: YEAR,
     version: VERSION,
     code: 'W-2',
-    displayLabel: 'Form W-2 · 2025 Tax Year',
-    printedLabel: 'Form W-2 Wage and Tax Statement — 2025',
+    displayLabel: 'Form W-2 · 2027 Tax Year',
+    printedLabel: 'Form W-2 Wage and Tax Statement — 2027',
     fieldType: 'header',
-    sampleValue: '2025',
+    sampleValue: '2027',
     sectionId: 'meta',
     layoutSlot: 'header-form',
     explanation: {
       whatIsThis:
-        'The official title and tax year of the document: IRS Form W-2, Wage and Tax Statement, for calendar year 2025.',
+        'The official title and tax year of the document: IRS Form W-2, Wage and Tax Statement, for calendar year 2027.',
       whyIsItHere:
         'Identifies both the exact legal form type and the calendar year in which the wages were actually paid (not necessarily when the work was performed).',
       whatDoesItMean:
-        'The large "2025" means these wages were paid between January 1, 2025 and December 31, 2025. Employers must furnish this form to you by January 31, 2026.',
+        'The large "2027" means these wages are paid between January 1, 2027 and December 31, 2027. Employers furnish this form by January 31, 2028.',
       whyShouldICare:
-        'Always verify the year in large bold print before filing! Using a prior year’s W-2 by mistake—or missing a W-2 from a job you left early in 2025—triggers IRS mismatch notices.',
+        'Always verify the year in large bold print before filing! Using a prior year’s W-2 by mistake—or missing a W-2 from a job you left early in 2027—triggers IRS mismatch notices.',
       whereDoesItGo:
-        'Reported on your 2025 Form 1040 federal income tax return (typically filed by April 15, 2026).',
+        'Reported on your 2027 Form 1040 federal income tax return (typically filed by April 2028).',
       circumstancesNote:
-        'If you worked multiple jobs in 2025, you should receive a separate Form W-2 from each employer.',
+        'If you worked multiple jobs in 2027, you should receive a separate Form W-2 from each employer.',
     },
     relatedFieldIds: ['w2-copy-b', 'w2-header-agency', 'w2-box-1'],
     sources: [
@@ -138,7 +138,7 @@ export const W2_IDENTITY_AND_META_FIELDS: Record<string, DocumentFieldDefinition
     sources: [
       {
         authority: 'Internal Revenue Service (IRS)',
-        title: 'General Instructions for Forms W-2 and W-3 (2025)',
+        title: 'General Instructions for Forms W-2 and W-3 (2027)',
         url: IRS_INST_URL,
       },
     ],
@@ -173,7 +173,7 @@ export const W2_IDENTITY_AND_META_FIELDS: Record<string, DocumentFieldDefinition
     sources: [
       {
         authority: 'Internal Revenue Service (IRS)',
-        title: '2025 Form W-2 — Copy Designations',
+        title: '2027 Form W-2 — Copy Designations',
         url: IRS_W2_URL,
       },
     ],
@@ -241,7 +241,7 @@ export const W2_IDENTITY_AND_META_FIELDS: Record<string, DocumentFieldDefinition
     sources: [
       {
         authority: 'Internal Revenue Service (IRS)',
-        title: '2025 Instructions for Forms W-2 and W-3 — Box a & Truncating SSNs',
+        title: '2027 Instructions for Forms W-2 and W-3 — Box a & Truncating SSNs',
         url: IRS_INST_URL,
       },
     ],
@@ -311,7 +311,7 @@ export const W2_IDENTITY_AND_META_FIELDS: Record<string, DocumentFieldDefinition
     sources: [
       {
         authority: 'Internal Revenue Service (IRS)',
-        title: '2025 Instructions for Forms W-2 and W-3 — Box c',
+        title: '2027 Instructions for Forms W-2 and W-3 — Box c',
         url: IRS_INST_URL,
       },
     ],
@@ -326,7 +326,7 @@ export const W2_IDENTITY_AND_META_FIELDS: Record<string, DocumentFieldDefinition
     displayLabel: 'Control Number',
     printedLabel: 'd Control number',
     fieldType: 'identifier',
-    sampleValue: 'HDS-2025-0842',
+    sampleValue: 'HDS-2027-0842',
     sectionId: 'identity',
     layoutSlot: 'box-d',
     explanation: {
@@ -335,7 +335,7 @@ export const W2_IDENTITY_AND_META_FIELDS: Record<string, DocumentFieldDefinition
       whyIsItHere:
         'Large payroll processors (such as ADP, Gusto, Workday, or Rippling) use control numbers to locate individual W-2 forms in their databases and support automated W-2 import into tax software.',
       whatDoesItMean:
-        'HDS-2025-0842 is Harborline’s internal batch/record ID. On some W-2s, Box d is intentionally blank—that is completely normal.',
+        'HDS-2027-0842 is Harborline’s internal batch/record ID. On some W-2s, Box d is intentionally blank—that is completely normal.',
       whyShouldICare:
         'It has zero impact on how much tax you owe. However, some tax software asks for Box d (if present) to verify automated W-2 downloads.',
       whereDoesItGo:
@@ -345,7 +345,7 @@ export const W2_IDENTITY_AND_META_FIELDS: Record<string, DocumentFieldDefinition
     sources: [
       {
         authority: 'Internal Revenue Service (IRS)',
-        title: '2025 Instructions for Forms W-2 and W-3 — Box d',
+        title: '2027 Instructions for Forms W-2 and W-3 — Box d',
         url: IRS_INST_URL,
       },
     ],
@@ -381,7 +381,7 @@ export const W2_IDENTITY_AND_META_FIELDS: Record<string, DocumentFieldDefinition
     sources: [
       {
         authority: 'Internal Revenue Service (IRS)',
-        title: '2025 Instructions for Forms W-2 and W-3 — Box e',
+        title: '2027 Instructions for Forms W-2 and W-3 — Box e',
         url: IRS_INST_URL,
       },
     ],
@@ -415,7 +415,7 @@ export const W2_IDENTITY_AND_META_FIELDS: Record<string, DocumentFieldDefinition
     sources: [
       {
         authority: 'Internal Revenue Service (IRS)',
-        title: '2025 Instructions for Forms W-2 and W-3 — Box e',
+        title: '2027 Instructions for Forms W-2 and W-3 — Box e',
         url: IRS_INST_URL,
       },
     ],
@@ -450,7 +450,7 @@ export const W2_IDENTITY_AND_META_FIELDS: Record<string, DocumentFieldDefinition
     sources: [
       {
         authority: 'Internal Revenue Service (IRS)',
-        title: '2025 Instructions for Forms W-2 and W-3 — Box e',
+        title: '2027 Instructions for Forms W-2 and W-3 — Box e',
         url: IRS_INST_URL,
       },
     ],
@@ -476,7 +476,7 @@ export const W2_IDENTITY_AND_META_FIELDS: Record<string, DocumentFieldDefinition
       whatDoesItMean:
         'Shows Maya’s Brooklyn, NY residence—which aligns with why New York State (NY) and New York City (NYC) local taxes appear in Boxes 15–20.',
       whyShouldICare:
-        'If you moved during 2025 and your W-2 shows an old address, you do NOT usually need a new W-2 just to fix the address on your federal tax return—simply put your current address on Form 1040 (though you should update HR for future mailings).',
+        'If you moved during 2027 and your W-2 shows an old address, you do NOT usually need a new W-2 just to fix the address on your federal tax return—simply put your current address on Form 1040 (though you should update HR for future mailings).',
       whereDoesItGo:
         'Used by your employer to deliver the form; your current mailing address goes on Form 1040.',
       circumstancesNote:
@@ -486,7 +486,7 @@ export const W2_IDENTITY_AND_META_FIELDS: Record<string, DocumentFieldDefinition
     sources: [
       {
         authority: 'Internal Revenue Service (IRS)',
-        title: '2025 Instructions for Form W-2 — Notice to Employee (Corrections)',
+        title: '2027 Instructions for Form W-2 — Notice to Employee (Corrections)',
         url: IRS_W2_URL,
       },
     ],

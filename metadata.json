@@ -1,6 +1,6 @@
 {
   "name": "BOTTOMLINE",
-  "description": "An interactive document-literacy platform for exploring and understanding financial, tax, and payroll documents, starting with the 2025 US IRS Form W-2.",
+  "description": "An interactive document-literacy platform for exploring and understanding financial, tax, and payroll documents, starting with the 2027 US IRS Form W-2 and Publication 15-T.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }
